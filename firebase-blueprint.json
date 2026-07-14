@@ -1,0 +1,128 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile containing educational and personal details.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "birthDate": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "email"
+      ]
+    },
+    "HistoryItem": {
+      "title": "HistoryItem",
+      "description": "Saved essay corrections or tutoring responses.",
+      "type": "object",
+      "properties": {
+        "topic": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "score": {
+          "type": "number"
+        },
+        "area": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "topic",
+        "date",
+        "status",
+        "area",
+        "subject"
+      ]
+    },
+    "Feedback": {
+      "title": "Feedback",
+      "description": "User feedback regarding corrections or tutoring sessions.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "userEmail": {
+          "type": "string"
+        },
+        "userName": {
+          "type": "string"
+        },
+        "itemId": {
+          "type": "string"
+        },
+        "itemTopic": {
+          "type": "string"
+        },
+        "area": {
+          "type": "string"
+        },
+        "rating": {
+          "type": "number"
+        },
+        "comment": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "itemId",
+        "itemTopic",
+        "area",
+        "rating",
+        "comment"
+      ]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User educational profiles"
+    },
+    "users/{userId}/history/{historyId}": {
+      "schema": "HistoryItem",
+      "description": "History of corrected essays and tutoring sessions for this user"
+    },
+    "feedbacks/{feedbackId}": {
+      "schema": "Feedback",
+      "description": "User qualitative and quantitative experience ratings"
+    }
+  }
+}

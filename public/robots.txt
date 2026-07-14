@@ -1,0 +1,21 @@
+# Robots.txt Estrito para Dominios Utilitarios de Monetizacao Programatica (2026)
+
+User-agent: *
+Allow: /
+Allow: /ads.txt
+Allow: /sitemap.xml
+Disallow: /config/
+Disallow: /private/
+Disallow: /api/
+
+# Liberacao explicita para o bot de rastreamento de anuncios do Google AdSense
+User-agent: Mediapartners-Google
+Disallow:
+Allow: /
+
+# Liberacao para o bot de auditoria de campanhas e destinos pagos do Google
+User-agent: AdsBot-Google
+Disallow:
+Allow: /
+
+Sitemap: https://donome.com.br/sitemap.xml

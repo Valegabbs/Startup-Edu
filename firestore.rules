@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net (First rule block)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Heuristics & Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Profile Rules
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId) && isValidId(userId);
+      
+      // History Rules
+      match /history/{historyId} {
+        allow read, delete: if isOwner(userId);
+        allow write: if isOwner(userId) && isValidId(historyId);
+      }
+    }
+
+    // Feedback Rules (Write-only by Authenticated users to prevent data scrape)
+    match /feedbacks/{feedbackId} {
+      allow create: if isSignedIn();
+      allow read, update, delete: if false;
+    }
+  }
+}
