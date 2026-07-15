@@ -1,7 +1,6 @@
 import express from "express";
 import path from "path";
 import { fileURLToPath } from "url";
-import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -14,8 +13,13 @@ const PORT = 3000;
 app.use(express.json({ limit: "20mb" }));
 
 // Initialize Gemini API Client
+const geminiKey = process.env.GEMINI_API_KEY || process.env.API_KEY;
+if (!geminiKey) {
+  console.warn("[Donome AI] ATENÇÃO: Nenhuma chave de API (GEMINI_API_KEY ou API_KEY) foi encontrada no ambiente!");
+}
+
 const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
+  apiKey: geminiKey || "MOCK_KEY_IF_UNDEFINED",
   httpOptions: {
     headers: {
       'User-Agent': 'aistudio-build',
@@ -324,6 +328,7 @@ app.post("/api/generate-topic", async (req, res) => {
 // Vite Middleware setup for Frontend Integration & Asset Serving
 // -----------------------------------------------------------------------------
 if (process.env.NODE_ENV !== "production") {
+  const { createServer: createViteServer } = await import("vite");
   const vite = await createViteServer({
     server: { middlewareMode: true },
     appType: "spa",
