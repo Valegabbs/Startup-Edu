@@ -61,30 +61,30 @@ export const areas: AreaOption[] = [
   },
   {
     id: KnowledgeArea.EXATAS,
-    title: 'Exatas',
+    title: 'Matemática',
     description: 'Matemática e raciocínio lógico',
     icon: Calculator,
-    color: 'bg-purple-500',
+    color: 'bg-orange-500',
     subjects: ['Matemática'],
     image: 'https://lh3.googleusercontent.com/d/1ERlxFPjNGpUTF1-5yY6z8Hc4Oz48j87F',
     headerImage: 'https://lh3.googleusercontent.com/d/1-WBW43FFVO8M6rzYuzMrP0YCIwceP0rZ'
   },
   {
     id: KnowledgeArea.NATUREZA,
-    title: 'Natureza',
+    title: 'Ciências da Natureza',
     description: 'Biologia, Química e Física',
     icon: Beaker,
-    color: 'bg-emerald-500',
+    color: 'bg-purple-500',
     subjects: ['Biologia', 'Química', 'Física'],
     image: 'https://lh3.googleusercontent.com/d/1Z7gsWIZrv0yUdreoHT55zuLyUL31Fk6D',
     headerImage: 'https://lh3.googleusercontent.com/d/1rbeByBQrZhY5THbukZYIZOlxzvrT2ey4'
   },
   {
     id: KnowledgeArea.HUMANAS,
-    title: 'Humanas',
+    title: 'Ciências Humanas',
     description: 'História, Geografia e Sociedade',
     icon: Globe,
-    color: 'bg-orange-500',
+    color: 'bg-blue-500',
     subjects: ['História', 'Geografia', 'Filosofia', 'Sociologia'],
     image: 'https://lh3.googleusercontent.com/d/1I_aoSaeHOi98nZrcL-mm4W9JeK0EGJGC',
     headerImage: 'https://lh3.googleusercontent.com/d/1Dg-ScMlw7U8U2swYlImif2yU0MXSj3bd'
@@ -94,7 +94,7 @@ export const areas: AreaOption[] = [
     title: 'Linguagens',
     description: 'Português, Literatura e Idiomas',
     icon: Languages,
-    color: 'bg-red-500',
+    color: 'bg-emerald-500',
     subjects: ['Português', 'Literatura', 'Inglês', 'Espanhol'],
     image: 'https://lh3.googleusercontent.com/d/1lZlwqyVXGW0LvlWtOehG7kDY0QqAWLho',
     headerImage: 'https://lh3.googleusercontent.com/d/1Rb_u5Ll8bj3oqeRxExJSUdkNmFEkQKF1'

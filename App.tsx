@@ -11,6 +11,8 @@ import ThemeSuggestions from './components/ThemeSuggestions';
 import LoadingPage from './components/LoadingPage';
 import ResultsPage from './components/ResultsPage';
 import AuthModal from './components/AuthModal';
+import PortalGateway from './components/PortalGateway';
+import SchoolDashboard from './components/SchoolDashboard';
 
 // Public compliance pages
 import LandingPage from './components/LandingPage';
@@ -26,14 +28,30 @@ import { CheckCircle2, AlertCircle, Menu, ChevronRight } from 'lucide-react';
 import Logo from './components/Logo';
 
 const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<Tab>(Tab.HOME);
+  const [activeTab, setActiveTab] = useState<Tab>(Tab.PORTAL);
   const [blogPostSlug, setBlogPostSlug] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [notification, setNotification] = useState<{ type: 'success' | 'error', message: string } | null>(null);
+  
+  useEffect(() => {
+    if (notification) {
+      const timer = setTimeout(() => {
+        setNotification(null);
+      }, 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [notification]);
+
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [selectedEssay, setSelectedEssay] = useState<HistoryItem | null>(null);
   
   const [hubKey, setHubKey] = useState(0);
+
+  // School and Student state parameters
+  const [userType, setUserType] = useState<'aluno' | 'escola'>('aluno');
+  const [schoolCode, setSchoolCode] = useState<string>('');
+  const [schoolName, setSchoolName] = useState<string>('');
+  const [adminName, setAdminName] = useState<string>('');
 
   // Firebase auth state hook parameters
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -56,8 +74,10 @@ const App: React.FC = () => {
         setActiveTab(Tab.TERMOS_USO);
       } else if (current === '/app' || current === 'app') {
         setActiveTab(Tab.APP);
-      } else {
+      } else if (current === '/home' || current === 'home') {
         setActiveTab(Tab.HOME);
+      } else {
+        setActiveTab(Tab.PORTAL);
       }
     };
 
@@ -76,7 +96,8 @@ const App: React.FC = () => {
     if (tab === Tab.POLITICA_PRIVACIDADE) url = '/politica-de-privacidade';
     else if (tab === Tab.TERMOS_USO) url = '/termos-de-uso';
     else if (tab === Tab.APP) url = '/app';
-    else if (tab === Tab.HOME) url = '/';
+    else if (tab === Tab.HOME) url = '/home';
+    else if (tab === Tab.PORTAL) url = '/';
 
     window.history.pushState({}, '', url);
     setActiveTab(tab);
@@ -105,12 +126,23 @@ const App: React.FC = () => {
               dailyStudyGoal: dbProfile.dailyStudyGoal !== undefined ? dbProfile.dailyStudyGoal : 2,
               weeklyStudyGoal: dbProfile.weeklyStudyGoal !== undefined ? dbProfile.weeklyStudyGoal : 10
             });
-          }
-          
-          // Fetch Synchronized History items from Firestore
-          const firestoreHistory = await fetchUserHistoryFromFirestore(firebaseUser.uid);
-          if (firestoreHistory.length > 0) {
-            setHistory(firestoreHistory);
+            
+            const resolvedUserType = dbProfile.userType || 'aluno';
+            setUserType(resolvedUserType);
+            setSchoolCode(dbProfile.schoolCode || '');
+            setSchoolName(dbProfile.schoolName || dbProfile.name || '');
+            setAdminName(dbProfile.name || '');
+
+            if (resolvedUserType === 'escola') {
+              setActiveTab(prev => (prev === Tab.PORTAL || prev === Tab.HOME ? Tab.SCHOOL_DASHBOARD : prev));
+            } else {
+              // Fetch Synchronized History items from Firestore for students
+              const firestoreHistory = await fetchUserHistoryFromFirestore(firebaseUser.uid);
+              if (firestoreHistory.length > 0) {
+                setHistory(firestoreHistory);
+              }
+              setActiveTab(prev => (prev === Tab.PORTAL || prev === Tab.HOME ? Tab.APP : prev));
+            }
           }
         } catch (err) {
           console.error("Error fetching firebase user details:", err);
@@ -125,12 +157,30 @@ const App: React.FC = () => {
     return () => unsubscribe();
   }, []);
 
-  const handleAuthSuccess = async (profile: UserProfile, firebaseUid: string) => {
+  const handleAuthSuccess = async (
+    profile: UserProfile, 
+    firebaseUid: string, 
+    resolvedUserType: 'aluno' | 'escola' = 'aluno', 
+    resolvedSchoolCode?: string
+  ) => {
     setUserProfile(profile);
     setIsLoggedIn(true);
     setUserUid(firebaseUid);
+    setUserType(resolvedUserType);
 
-    // Sync pending result if one exists
+    if (resolvedSchoolCode) {
+      setSchoolCode(resolvedSchoolCode);
+    }
+
+    if (resolvedUserType === 'escola') {
+      setSchoolName(profile.name);
+      setAdminName(profile.name);
+      setActiveTab(Tab.SCHOOL_DASHBOARD);
+      setNotification({ type: 'success', message: `Bem-vindo ao Painel, ${profile.name}!` });
+      return;
+    }
+
+    // Sync pending result if one exists (Aluno flow)
     if (pendingResult) {
       try {
         await saveHistoryItemToFirestore(firebaseUid, pendingResult);
@@ -159,6 +209,7 @@ const App: React.FC = () => {
       } catch (err) {
         console.error(err);
       }
+      setActiveTab(Tab.APP);
     }
   };
 
@@ -175,7 +226,7 @@ const App: React.FC = () => {
         nickname: 'Gabriel',
         defaultArea: KnowledgeArea.BASIC
       });
-      navigateTo(Tab.HOME);
+      navigateTo(Tab.PORTAL);
       setNotification({ type: 'success', message: 'Você foi desconectado com segurança.' });
     } catch (err) {
       console.error(err);
@@ -382,6 +433,31 @@ const App: React.FC = () => {
     setCurrentTopic('');
   };
 
+  const handleCloseChat = async (essayId: string) => {
+    const updatedHistory = history.map(item => {
+      if (item.id === essayId) {
+        return { ...item, chatClosed: true };
+      }
+      return item;
+    });
+    setHistory(updatedHistory);
+
+    if (selectedEssay && selectedEssay.id === essayId) {
+      setSelectedEssay({ ...selectedEssay, chatClosed: true });
+    }
+
+    if (isLoggedIn && userUid && userUid !== 'guest') {
+      try {
+        const itemToUpdate = updatedHistory.find(item => item.id === essayId);
+        if (itemToUpdate) {
+          await saveHistoryItemToFirestore(userUid, itemToUpdate);
+        }
+      } catch (err) {
+        console.error("Error updating chatClosed status in Firestore:", err);
+      }
+    }
+  };
+
   // Tour Steps Configuration
   const tourSteps: TourStep[] = [
     {
@@ -435,14 +511,53 @@ const App: React.FC = () => {
     navigateTo(Tab.RESULTS);
   };
 
+  const handleUpdateHistoryItem = (updatedItem: HistoryItem) => {
+    setHistory(prev => prev.map(item => item.id === updatedItem.id ? updatedItem : item));
+    if (selectedEssay && selectedEssay.id === updatedItem.id) {
+      setSelectedEssay(updatedItem);
+    }
+  };
+
   const renderContent = () => {
     switch (activeTab) {
       case Tab.HOME:
         return (
           <LandingPage 
-            onEnterApp={() => navigateTo(Tab.APP)} 
+            onEnterApp={() => {
+              if (isLoggedIn) {
+                if (userType === 'escola') {
+                  navigateTo(Tab.SCHOOL_DASHBOARD);
+                } else {
+                  navigateTo(Tab.APP);
+                }
+              } else {
+                navigateTo(Tab.PORTAL);
+              }
+            }} 
             onNavigate={navigateTo} 
             isDarkMode={isDarkMode}
+          />
+        );
+
+      case Tab.PORTAL:
+        return (
+          <PortalGateway 
+            onNavigate={navigateTo}
+            onAuthSuccess={handleAuthSuccess}
+            isDarkMode={isDarkMode}
+          />
+        );
+
+      case Tab.SCHOOL_DASHBOARD:
+        return (
+          <SchoolDashboard 
+            schoolCode={schoolCode}
+            schoolName={schoolName}
+            adminName={adminName}
+            schoolUid={userUid!}
+            isDarkMode={isDarkMode}
+            toggleTheme={toggleTheme}
+            onLogout={handleLogout}
           />
         );
 
@@ -520,6 +635,8 @@ const App: React.FC = () => {
             userEmail={userEmail}
             userName={userProfile.name}
             isDarkMode={isDarkMode}
+            onCloseChat={handleCloseChat}
+            onUpdateHistoryItem={handleUpdateHistoryItem}
           />
         );
 
@@ -533,6 +650,22 @@ const App: React.FC = () => {
         return null;
     }
   };
+
+  if (activeTab === Tab.SCHOOL_DASHBOARD) {
+    return (
+      <div className="min-h-screen bg-[#F8F8F8] dark:bg-brand-darkBg bg-dots text-brand-text dark:text-gray-200 transition-colors duration-300 selection:bg-brand-primary selection:text-white">
+        <SchoolDashboard 
+          schoolCode={schoolCode}
+          schoolName={schoolName}
+          adminName={adminName}
+          schoolUid={userUid!}
+          isDarkMode={isDarkMode}
+          toggleTheme={toggleTheme}
+          onLogout={handleLogout}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F8F8F8] dark:bg-brand-darkBg bg-dots text-brand-text dark:text-gray-200 font-sans selection:bg-brand-primary selection:text-white transition-colors duration-300">
@@ -563,49 +696,52 @@ const App: React.FC = () => {
       />
 
       {/* Sidebar Component */}
-      <Sidebar 
-        activeTab={activeTab} 
-        setActiveTab={(tab) => navigateTo(tab)} 
-        isOpen={isSidebarOpen} 
-        onClose={() => setIsSidebarOpen(false)}
-        isDarkMode={isDarkMode}
-        toggleTheme={toggleTheme}
-        userProfile={userProfile}
-        selectedArea={selectedArea}
-        isLoggedIn={isLoggedIn}
-        onLogin={() => {
-          setIsAuthMandatory(false);
-          setIsAuthModalOpen(true);
-        }}
-        onLogout={handleLogout}
-        onGoHome={() => {
-          setSelectedArea(null);
-          setSelectedSubject(null);
-          navigateTo(Tab.HOME);
-          setHubKey(prev => prev + 1);
-        }}
-      />
+      {activeTab !== Tab.PORTAL && activeTab !== Tab.SCHOOL_DASHBOARD && (
+        <Sidebar 
+          activeTab={activeTab} 
+          setActiveTab={(tab) => navigateTo(tab)} 
+          isOpen={isSidebarOpen} 
+          onClose={() => setIsSidebarOpen(false)}
+          isDarkMode={isDarkMode}
+          toggleTheme={toggleTheme}
+          userProfile={userProfile}
+          selectedArea={selectedArea}
+          isLoggedIn={isLoggedIn}
+          onLogin={() => {
+            navigateTo(Tab.PORTAL);
+          }}
+          onLogout={handleLogout}
+          onGoHome={() => {
+            setSelectedArea(null);
+            setSelectedSubject(null);
+            navigateTo(Tab.HOME);
+            setHubKey(prev => prev + 1);
+          }}
+        />
+      )}
 
       {/* Main Content Area - Responsive Padding */}
-      <main className="md:pl-20 min-h-[calc(100vh-300px)] p-4 md:p-12 max-w-7xl mx-auto transition-all duration-300">
+      <main className={`${activeTab === Tab.PORTAL || activeTab === Tab.SCHOOL_DASHBOARD ? '' : 'md:pl-20'} min-h-[calc(100vh-300px)] p-4 md:p-12 max-w-7xl mx-auto transition-all duration-300`}>
         
         {/* Mobile Menu Trigger (Standalone) */}
-        <div className="md:hidden flex items-center justify-between mb-6">
-          <button 
-            onClick={() => setIsSidebarOpen(true)}
-            className="p-3 bg-white dark:bg-brand-darkSurface text-brand-black dark:text-white shadow-sm border border-gray-100 dark:border-brand-darkBorder rounded-2xl transition-all active:scale-95"
-          >
-            <Menu size={24} />
-          </button>
-          
-          <div className="w-10 h-10 rounded-full bg-brand-primary text-[var(--brand-primary-foreground,#FFFFFF)] flex items-center justify-center font-bold shadow-sm overflow-hidden">
-            {userProfile.avatar ? (
-              <img src={userProfile.avatar} alt={userProfile.name} className="w-full h-full object-cover" />
-            ) : (
-              userProfile.name.charAt(0)
-            )}
+        {activeTab !== Tab.PORTAL && activeTab !== Tab.SCHOOL_DASHBOARD && (
+          <div className="md:hidden flex items-center justify-between mb-6">
+            <button 
+              onClick={() => setIsSidebarOpen(true)}
+              className="p-3 bg-white dark:bg-brand-darkSurface text-brand-black dark:text-white shadow-sm border border-gray-100 dark:border-brand-darkBorder rounded-2xl transition-all active:scale-95"
+            >
+              <Menu size={24} />
+            </button>
+            
+            <div className="w-10 h-10 rounded-full bg-brand-primary text-[var(--brand-primary-foreground,#FFFFFF)] flex items-center justify-center font-bold shadow-sm overflow-hidden">
+              {userProfile.avatar ? (
+                <img src={userProfile.avatar} alt={userProfile.name} className="w-full h-full object-cover" />
+              ) : (
+                userProfile.name.charAt(0)
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Notification Toast */}
         {notification && (
@@ -621,9 +757,11 @@ const App: React.FC = () => {
       </main>
 
       {/* Global compliance & institutional Footer */}
-      <div className="md:pl-20">
-        <Footer onNavigate={navigateTo} isDarkMode={isDarkMode} />
-      </div>
+      {activeTab !== Tab.PORTAL && activeTab !== Tab.SCHOOL_DASHBOARD && (
+        <div className="md:pl-20">
+          <Footer onNavigate={navigateTo} isDarkMode={isDarkMode} />
+        </div>
+      )}
 
       {/* Auth Modal */}
       <AuthModal 

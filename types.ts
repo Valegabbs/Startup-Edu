@@ -1,6 +1,8 @@
 export enum Tab {
   HOME = 'HOME',
   APP = 'APP',
+  PORTAL = 'PORTAL',
+  SCHOOL_DASHBOARD = 'SCHOOL_DASHBOARD',
   HISTORY = 'HISTORY',
   EVOLUTION = 'EVOLUTION',
   THEMES = 'THEMES',
@@ -80,6 +82,13 @@ export interface TutoringResponse {
   responseLength?: 'short' | 'long';
 }
 
+export interface ChatMessage {
+  id: string;
+  sender: 'user' | 'assistant';
+  text: string;
+  keyPoints?: string[];
+}
+
 export interface HistoryItem {
   id: string;
   topic: string;
@@ -91,4 +100,6 @@ export interface HistoryItem {
   area: KnowledgeArea;
   subject: string;
   originalSubmission?: EssaySubmission;
+  chatClosed?: boolean;
+  chatMessages?: ChatMessage[];
 }

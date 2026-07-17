@@ -13,11 +13,11 @@ const Settings: React.FC<SettingsProps> = ({ userProfile, onUpdateProfile }) => 
 
   const themeOptions = [
     { id: KnowledgeArea.BASIC, label: 'Básico (Padrão)', color: 'bg-brand-black dark:bg-white' },
-    { id: KnowledgeArea.REDACAO, label: 'Redação (Azul)', color: 'bg-[#38BDF8]' },
-    { id: KnowledgeArea.NATUREZA, label: 'Natureza (Verde)', color: 'bg-[#10B981]' },
-    { id: KnowledgeArea.HUMANAS, label: 'Humanas (Laranja)', color: 'bg-[#F97316]' },
-    { id: KnowledgeArea.EXATAS, label: 'Exatas (Roxo)', color: 'bg-[#A855F7]' },
-    { id: KnowledgeArea.LINGUAGENS, label: 'Linguagens (Vermelho)', color: 'bg-[#F43F5E]' },
+    { id: KnowledgeArea.REDACAO, label: 'Redação (Azul Claro)', color: 'bg-[#38BDF8]' },
+    { id: KnowledgeArea.NATUREZA, label: 'Natureza (Roxo)', color: 'bg-[#A855F7]' },
+    { id: KnowledgeArea.HUMANAS, label: 'Humanas (Azul)', color: 'bg-[#3b82f6]' },
+    { id: KnowledgeArea.EXATAS, label: 'Matemática (Laranja)', color: 'bg-[#F97316]' },
+    { id: KnowledgeArea.LINGUAGENS, label: 'Linguagens (Verde)', color: 'bg-[#10B981]' },
   ];
 
   const handleSave = () => {

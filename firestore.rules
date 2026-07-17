@@ -7,35 +7,27 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Heuristics & Helpers
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    function isValidId(id) {
-      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
-    }
-
-    // Profile Rules
+    // Profile and History Rules
     match /users/{userId} {
-      allow read: if isOwner(userId);
-      allow write: if isOwner(userId) && isValidId(userId);
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      
+      allow read: if request.auth != null && 
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'escola';
       
       // History Rules
       match /history/{historyId} {
-        allow read, delete: if isOwner(userId);
-        allow write: if isOwner(userId) && isValidId(historyId);
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+        
+        allow read, delete: if request.auth != null && 
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'escola';
       }
     }
 
     // Feedback Rules (Write-only by Authenticated users to prevent data scrape)
     match /feedbacks/{feedbackId} {
-      allow create: if isSignedIn();
-      allow read, update, delete: if false;
+      allow create: if request.auth != null;
     }
   }
 }

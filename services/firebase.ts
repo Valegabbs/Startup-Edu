@@ -19,6 +19,7 @@ import {
   getDocs, 
   query, 
   orderBy, 
+  where,
   deleteDoc,
   serverTimestamp
 } from 'firebase/firestore';
@@ -57,12 +58,20 @@ export interface DBUserProfile {
   name: string;
   nickname: string;
   email: string;
-  birthDate: string;
-  defaultArea: KnowledgeArea;
+  birthDate?: string;
+  defaultArea?: KnowledgeArea;
   avatar?: string;
   weeklyEssayGoal?: number;
   dailyStudyGoal?: number;
   weeklyStudyGoal?: number;
+  userType?: 'aluno' | 'escola';
+  phone?: string;
+  schoolCode?: string;
+  schoolName?: string;
+  schoolAddress?: string;
+  schoolPhone?: string;
+  turmas?: string[];
+  turma?: string;
   createdAt: any;
   updatedAt: any;
 }
@@ -168,6 +177,10 @@ export async function saveHistoryItemToFirestore(uid: string, item: HistoryItem)
   };
 
   if (item.score !== undefined) payload.score = item.score;
+  if (item.chatClosed !== undefined) payload.chatClosed = item.chatClosed;
+  if (item.chatMessages !== undefined) {
+    payload.chatMessages = JSON.parse(JSON.stringify(item.chatMessages));
+  }
   
   if (item.correction) {
     payload.correction = JSON.parse(JSON.stringify(item.correction));
@@ -213,6 +226,8 @@ export async function fetchUserHistoryFromFirestore(uid: string): Promise<Histor
         area: data.area,
         subject: data.subject,
         originalSubmission: data.originalSubmission,
+        chatClosed: data.chatClosed || false,
+        chatMessages: data.chatMessages || undefined,
       });
     });
 
@@ -262,3 +277,102 @@ export async function submitResultFeedbackToFirestore(feedbackData: {
     handleFirestoreError(error, OperationType.WRITE, 'feedbacks');
   }
 }
+
+/**
+ * Generates a unique 6-character random school code (ESC-XXXXX)
+ */
+export function generateSchoolCode(): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let result = 'ESC-';
+  for (let i = 0; i < 5; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
+}
+
+/**
+ * Fetches all students linked to a school code
+ */
+export async function fetchStudentsBySchool(schoolCode: string): Promise<DBUserProfile[]> {
+  const q = query(
+    collection(db, 'users'),
+    where('schoolCode', '==', schoolCode),
+    where('userType', '==', 'aluno')
+  );
+  try {
+    const snap = await getDocs(q);
+    const students: DBUserProfile[] = [];
+    snap.forEach((docSnap) => {
+      students.push(docSnap.data() as DBUserProfile);
+    });
+    return students;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, 'users');
+    return [];
+  }
+}
+
+/**
+ * Deletes student profile and entire history subcollection documents
+ */
+export async function deleteStudentAccountAndHistory(studentUid: string): Promise<void> {
+  try {
+    // 1. Delete history subcollection items
+    const collRef = collection(db, 'users', studentUid, 'history');
+    const snap = await getDocs(collRef);
+    const promises = snap.docs.map(docSnap => deleteDoc(doc(db, 'users', studentUid, 'history', docSnap.id)));
+    await Promise.all(promises);
+
+    // 2. Delete user profile doc
+    await deleteDoc(doc(db, 'users', studentUid));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `users/${studentUid}`);
+  }
+}
+
+/**
+ * Verifies if a school code exists and returns its official name and configured classes.
+ */
+export async function getSchoolInfoAndClasses(schoolCode: string): Promise<{ schoolName: string; turmas: string[] } | null> {
+  const q = query(
+    collection(db, 'users'),
+    where('schoolCode', '==', schoolCode),
+    where('userType', '==', 'escola')
+  );
+  try {
+    const snap = await getDocs(q);
+    if (!snap.empty) {
+      const data = snap.docs[0].data();
+      return {
+        schoolName: data.schoolName || data.name || 'Escola sem nome',
+        turmas: data.turmas || []
+      };
+    }
+    return null;
+  } catch (error) {
+    console.error("Error getting school info:", error);
+    return null;
+  }
+}
+
+/**
+ * Fetches history items for multiple students in parallel
+ */
+export async function fetchAllStudentsHistory(studentsList: DBUserProfile[]): Promise<Record<string, HistoryItem[]>> {
+  const historyMap: Record<string, HistoryItem[]> = {};
+  try {
+    await Promise.all(studentsList.map(async (student) => {
+      try {
+        const hist = await fetchUserHistoryFromFirestore(student.uid);
+        historyMap[student.uid] = hist;
+      } catch (err) {
+        console.error(`Error fetching history for student ${student.uid}:`, err);
+        historyMap[student.uid] = [];
+      }
+    }));
+  } catch (err) {
+    console.error("Error in parallel fetchAllStudentsHistory:", err);
+  }
+  return historyMap;
+}
+

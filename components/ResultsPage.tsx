@@ -16,9 +16,9 @@ import {
   Send,
   Loader2
 } from 'lucide-react';
-import { HistoryItem, KnowledgeArea, EssaySubmission } from '../types';
+import { HistoryItem, KnowledgeArea, EssaySubmission, ChatMessage } from '../types';
 import Logo from './Logo';
-import { submitResultFeedbackToFirestore } from '../services/firebase';
+import { submitResultFeedbackToFirestore, saveHistoryItemToFirestore } from '../services/firebase';
 
 interface ResultsPageProps {
   essay: HistoryItem;
@@ -28,6 +28,8 @@ interface ResultsPageProps {
   userEmail?: string;
   userName?: string;
   isDarkMode?: boolean;
+  onCloseChat?: (id: string) => void;
+  onUpdateHistoryItem?: (item: HistoryItem) => void;
 }
 
 const ResultsPage: React.FC<ResultsPageProps> = ({ 
@@ -37,19 +39,19 @@ const ResultsPage: React.FC<ResultsPageProps> = ({
   userUid = null,
   userEmail = '',
   userName = '',
-  isDarkMode = true
+  isDarkMode = true,
+  onCloseChat,
+  onUpdateHistoryItem
 }) => {
   if (!essay) return null;
 
   const isRedacao = essay.area === KnowledgeArea.REDACAO;
 
   // Dynamic Chat messages state
-  const [messages, setMessages] = useState<{
-    id: string;
-    sender: 'user' | 'assistant';
-    text: string;
-    keyPoints?: string[];
-  }[]>(() => {
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    if (essay.chatMessages && essay.chatMessages.length > 0) {
+      return essay.chatMessages;
+    }
     if (essay.tutoring) {
       return [
         {
@@ -72,18 +74,19 @@ const ResultsPage: React.FC<ResultsPageProps> = ({
   const [isSendingMessage, setIsSendingMessage] = useState(false);
 
   const handleSendChatMessage = async () => {
-    if (!inputText.trim() || isSendingMessage) return;
+    if (!inputText.trim() || isSendingMessage || essay.chatClosed) return;
 
     const currentMsgText = inputText.trim();
     setInputText('');
 
-    const userMsg = {
+    const userMsg: ChatMessage = {
       id: Date.now().toString(),
-      sender: 'user' as const,
+      sender: 'user',
       text: currentMsgText
     };
 
-    setMessages(prev => [...prev, userMsg]);
+    const messagesWithUser = [...messages, userMsg];
+    setMessages(messagesWithUser);
     setIsSendingMessage(true);
 
     try {
@@ -113,19 +116,37 @@ const ResultsPage: React.FC<ResultsPageProps> = ({
 
       const data = await response.json();
 
-      const assistantMsg = {
+      const assistantMsg: ChatMessage = {
         id: (Date.now() + 1).toString(),
-        sender: 'assistant' as const,
+        sender: 'assistant',
         text: data.explanation || 'Peço desculpas, tive uma dificuldade de conexão.',
         keyPoints: data.keyPoints
       };
 
-      setMessages(prev => [...prev, assistantMsg]);
+      const finalMessages = [...messagesWithUser, assistantMsg];
+      setMessages(finalMessages);
+
+      // Persist the updated messages history to Firestore & notify parent
+      const updatedItem: HistoryItem = {
+        ...essay,
+        chatMessages: finalMessages
+      };
+
+      if (onUpdateHistoryItem) {
+        onUpdateHistoryItem(updatedItem);
+      }
+
+      if (userUid && userUid !== 'guest') {
+        saveHistoryItemToFirestore(userUid, updatedItem).catch(err => {
+          console.error("Erro ao persistir mensagens no Firestore:", err);
+        });
+      }
+
     } catch (err) {
       console.error("Chat error:", err);
-      const errorMsg = {
+      const errorMsg: ChatMessage = {
         id: (Date.now() + 1).toString(),
-        sender: 'assistant' as const,
+        sender: 'assistant',
         text: 'Ocorreu um erro ao processar sua dúvida. Por favor, tente enviar novamente.'
       };
       setMessages(prev => [...prev, errorMsg]);
@@ -384,6 +405,34 @@ const ResultsPage: React.FC<ResultsPageProps> = ({
         essay.tutoring && (
           <div className="space-y-6" id="tutoring-results-container">
             
+            {/* Top Chat Status & Explicit End Chat button */}
+            <div className="bg-white dark:bg-brand-darkSurface p-4 rounded-2xl border border-gray-100 dark:border-brand-darkBorder shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <span className={`w-2.5 h-2.5 rounded-full ${essay.chatClosed ? 'bg-gray-400' : 'bg-emerald-500 animate-pulse'} shrink-0`} />
+                <div>
+                  <span className="text-xs font-black text-brand-black dark:text-white uppercase tracking-wider block">
+                    {essay.chatClosed ? 'Atendimento Finalizado' : 'Atendimento Ativo'}
+                  </span>
+                  <span className="text-[10px] text-gray-400 dark:text-gray-500 font-semibold leading-none block mt-0.5">
+                    {essay.chatClosed ? 'Este chat está bloqueado para novas mensagens' : 'Tire suas dúvidas pedagógicas com a nossa IA'}
+                  </span>
+                </div>
+              </div>
+
+              {!essay.chatClosed && (
+                <button
+                  onClick={() => {
+                    if (onCloseChat) {
+                      onCloseChat(essay.id);
+                    }
+                  }}
+                  className="w-full sm:w-auto px-4 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 hover:text-red-600 rounded-xl font-bold text-xs uppercase tracking-wider cursor-pointer border border-red-500/10 transition-all text-center"
+                >
+                  Encerrar Atendimento
+                </button>
+              )}
+            </div>
+            
             <div className="space-y-6 max-h-[60vh] overflow-y-auto pr-2 pb-4 scrollbar-thin scrollbar-thumb-gray-200 scrollbar-track-transparent">
               {messages.map((msg) => (
                 <div 
@@ -450,38 +499,52 @@ const ResultsPage: React.FC<ResultsPageProps> = ({
               )}
             </div>
 
-            {/* CONTINUOUS CHAT INPUT BOX */}
-            <div className="bg-white dark:bg-brand-darkSurface p-4 rounded-2xl border border-gray-100 dark:border-brand-darkBorder shadow-sm flex items-center gap-3">
-              <input
-                type="text"
-                value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    handleSendChatMessage();
-                  }
-                }}
-                disabled={isSendingMessage}
-                placeholder="Continue tirando suas dúvidas sobre este tema..."
-                className="flex-1 bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder px-4 py-3.5 rounded-xl text-xs font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
-              />
-              <button
-                onClick={handleSendChatMessage}
-                disabled={isSendingMessage || !inputText.trim()}
-                className={`p-3.5 ${accentColor} ${accentForegroundClass} rounded-xl hover:opacity-90 transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shadow-sm`}
-              >
-                <Send size={16} />
-              </button>
-            </div>
+            {/* CONTINUOUS CHAT INPUT BOX OR CLOSED NOTICE */}
+            {essay.chatClosed ? (
+              <div className="bg-violet-500/5 dark:bg-violet-500/10 border border-violet-500/20 rounded-2xl p-5 text-center space-y-1.5 shadow-sm">
+                <span className="text-[10px] font-bold uppercase text-violet-600 dark:text-violet-400 tracking-wider">Atendimento Finalizado</span>
+                <p className="text-xs md:text-sm text-gray-600 dark:text-gray-300 font-semibold leading-relaxed">
+                  Este chat de dúvidas foi encerrado. Caso queira conversar novamente com o tutor ou tirar novas dúvidas, por favor crie um novo atendimento a partir do menu inicial.
+                </p>
+              </div>
+            ) : (
+              <div className="bg-white dark:bg-brand-darkSurface p-4 rounded-2xl border border-gray-100 dark:border-brand-darkBorder shadow-sm flex items-center gap-3">
+                <input
+                  type="text"
+                  value={inputText}
+                  onChange={(e) => setInputText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      handleSendChatMessage();
+                    }
+                  }}
+                  disabled={isSendingMessage}
+                  placeholder="Continue tirando suas dúvidas sobre este tema..."
+                  className="flex-1 bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder px-4 py-3.5 rounded-xl text-xs font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                />
+                <button
+                  onClick={handleSendChatMessage}
+                  disabled={isSendingMessage || !inputText.trim()}
+                  className={`p-3.5 ${accentColor} ${accentForegroundClass} rounded-xl hover:opacity-90 transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shadow-sm`}
+                >
+                  <Send size={16} />
+                </button>
+              </div>
+            )}
 
             {/* Back action button */}
             <div className="text-center pt-2">
               <button 
-                onClick={onBack}
+                onClick={() => {
+                  if (!essay.chatClosed && onCloseChat) {
+                    onCloseChat(essay.id);
+                  }
+                  onBack();
+                }}
                 className="px-8 py-3.5 bg-brand-black dark:bg-white text-white dark:text-brand-black font-bold text-xs uppercase tracking-widest rounded-2xl hover:opacity-90 transition-opacity cursor-pointer shadow-md"
               >
-                Encerrar Chat e Voltar
+                {essay.chatClosed ? 'Voltar ao Histórico' : 'Encerrar Chat e Voltar'}
               </button>
             </div>
 

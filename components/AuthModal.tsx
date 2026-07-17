@@ -172,12 +172,27 @@ const AuthModal: React.FC<AuthModalProps> = ({
         onClose();
       }
     } catch (err: any) {
-      console.error(err);
-      if (err.code === 'auth/email-already-in-use') {
+      const isKnownUserError = [
+        'auth/email-already-in-use',
+        'auth/weak-password',
+        'auth/invalid-credential',
+        'auth/user-not-found',
+        'auth/wrong-password'
+      ].includes(err.code) || 
+      err.message?.includes('auth/email-already-in-use') ||
+      err.message?.includes('auth/invalid-credential');
+
+      if (!isKnownUserError) {
+        console.error(err);
+      } else {
+        console.warn('Auth validation issue:', err.code || err.message);
+      }
+
+      if (err.code === 'auth/email-already-in-use' || err.message?.includes('auth/email-already-in-use')) {
         setError('Este endereço de e-mail já está sendo utilizado.');
       } else if (err.code === 'auth/weak-password') {
         setError('A senha deve conter no mínimo 6 caracteres.');
-      } else if (err.code === 'auth/invalid-credential') {
+      } else if (err.code === 'auth/invalid-credential' || err.message?.includes('auth/invalid-credential') || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
         setError('E-mail ou senha incorretos. Verifique suas credenciais.');
       } else if (err.code === 'auth/operation-not-allowed') {
         setError('O provedor de login por E-mail e Senha não está ativado no Console do Firebase. Por favor, ative o método de login "E-mail/senha" no console do Firebase (Authentication > Sign-in method).');

@@ -8,107 +8,135 @@ interface LoadingPageProps {
 }
 
 const LoadingPage: React.FC<LoadingPageProps> = ({ isDarkMode, area, subject }) => {
-  const [dots, setDots] = useState('');
+  const [currentTextIndex, setCurrentTextIndex] = useState(0);
+  const [fade, setFade] = useState(true);
+
+  const steps = [
+    "Analisando sua dúvida.",
+    "Comparando o resultado, respostas.",
+    "Pensando na melhor resposta.",
+    "Caso o aluno tenha enviado uma imagem, analisando imagem.",
+    "Buscando as melhores referências educacionais...",
+    "Estruturando explicações didáticas..."
+  ];
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setDots(prev => (prev.length >= 3 ? '' : prev + '.'));
-    }, 500);
-    return () => clearInterval(interval);
+    const textInterval = setInterval(() => {
+      setFade(false);
+      setTimeout(() => {
+        setCurrentTextIndex((prev) => (prev + 1) % steps.length);
+        setFade(true);
+      }, 300);
+    }, 3000);
+
+    return () => clearInterval(textInterval);
   }, []);
 
-  const isRedacao = area === KnowledgeArea.REDACAO;
-  
-  const loadingTitle = isRedacao 
-    ? `Corrigindo sua redação${dots}`
-    : `Analisando sua dúvida de ${subject}${dots}`;
-    
-  const loadingDesc = isRedacao
-    ? "Nossa inteligência artificial está analisando cada detalhe do seu texto para garantir a melhor avaliação."
-    : `Nossa inteligência artificial está processando sua dúvida em ${subject} para trazer a melhor explicação didática.`;
+  const getLogoSrc = () => {
+    if (area) {
+      switch (area) {
+        case KnowledgeArea.REDACAO:
+          return "https://lh3.googleusercontent.com/d/1FMqPCpMvKJCwYtTmo3RX7oscXUk7FGOP";
+        case KnowledgeArea.EXATAS:
+          return "https://lh3.googleusercontent.com/d/1VTN_3-SXJ5-0npnOH1hRxyCIht5kjMMe";
+        case KnowledgeArea.NATUREZA:
+          return "https://lh3.googleusercontent.com/d/1Y-M7AiQU6Q2kd0wpNrt_zM4Zsu24Um1x";
+        case KnowledgeArea.HUMANAS:
+          return "https://lh3.googleusercontent.com/d/1enSW8IobKutaIRwIG4O0rWQGGvekyybP";
+        case KnowledgeArea.LINGUAGENS:
+          return "https://lh3.googleusercontent.com/d/1--LnVZ-fWXEXRtjkoXl5bpU0YMp7M9ix";
+        default:
+          break;
+      }
+    }
 
-  const logoSrc = isDarkMode 
-    ? "https://lh3.googleusercontent.com/d/1cfF_QIz7u1mk3LeA7exTBGwpOaQSND-C" 
-    : "https://lh3.googleusercontent.com/d/12dgQKBbgxvcKx63_gBpeIcHM-f-4Q6H0";
+    return isDarkMode 
+      ? "https://lh3.googleusercontent.com/d/1DzALlQVyslL5djn1at5Cy58fxyRop1lt" 
+      : "https://lh3.googleusercontent.com/d/1ERpu_tFyyG5mjFMkblG_e0Pv8A4LIk3Q";
+  };
+
+  const areaColors: Record<string, string> = {
+    [KnowledgeArea.REDACAO]: '#38BDF8', // Sky Blue
+    [KnowledgeArea.EXATAS]: '#A855F7',  // Purple
+    [KnowledgeArea.NATUREZA]: '#10B981', // Emerald
+    [KnowledgeArea.HUMANAS]: '#F97316',  // Orange
+    [KnowledgeArea.LINGUAGENS]: '#F43F5E' // Rose
+  };
+
+  const activeColor = area ? areaColors[area] || '#8B5CF6' : '#8B5CF6';
+  const logoSrc = getLogoSrc();
 
   return (
     <div className="fixed inset-0 z-[200] bg-white dark:bg-brand-darkBg flex flex-col items-center justify-center p-6 overflow-hidden">
-      {/* Animated Background */}
+      {/* Ambient Glow */}
       <div className="absolute inset-0 opacity-10 dark:opacity-5 pointer-events-none">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-brand-primary rounded-full blur-[120px] animate-pulse" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-brand-primary rounded-full blur-[120px] animate-pulse" style={{ animationDelay: '1s' }} />
+        <div 
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[50%] h-[50%] rounded-full blur-[120px] animate-pulse" 
+          style={{ backgroundColor: activeColor }}
+        />
       </div>
 
-      <div className="relative flex flex-col items-center max-w-md w-full">
-        {/* Writing Animation Container */}
-        <div className="relative mb-12">
-          {/* The Logo that "writes" */}
-          <div className="relative z-10 animate-writing">
-            <img 
-              src={logoSrc} 
-              alt="Donome Logo" 
-              className="h-32 md:h-40 w-auto object-contain drop-shadow-2xl"
-              referrerPolicy="no-referrer"
-            />
-          </div>
-
-          {/* The Trail / Rastro */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full pointer-events-none">
-             <div className="absolute inset-0 border-b-4 border-brand-primary/30 blur-sm rounded-full animate-trailFade" />
-             <div className="absolute inset-0 border-b-2 border-brand-primary/50 rounded-full animate-trailFade" style={{ animationDelay: '0.1s' }} />
-          </div>
-          
-          {/* Floating Particles */}
-          <div className="absolute -top-4 -right-4 w-8 h-8 bg-brand-primary/20 rounded-full blur-md animate-bounce" />
-          <div className="absolute -bottom-2 -left-6 w-6 h-6 bg-brand-primary/10 rounded-full blur-md animate-bounce" style={{ animationDelay: '0.5s' }} />
+      <div className="relative flex flex-col items-center max-w-md w-full text-center space-y-10">
+        
+        {/* Static Logo */}
+        <div className="relative">
+          <img 
+            src={logoSrc} 
+            alt="Donome" 
+            className="h-28 md:h-32 w-auto object-contain transition-transform duration-300 hover:scale-105"
+            referrerPolicy="no-referrer"
+          />
         </div>
 
-        {/* Text Content */}
-        <div className="text-center space-y-4 z-20">
-          <h2 className="text-2xl md:text-3xl font-bold text-brand-black dark:text-white tracking-tight">
-            {loadingTitle}
-          </h2>
-          <p className="text-gray-500 dark:text-gray-400 text-sm md:text-base max-w-[280px] mx-auto leading-relaxed">
-            {loadingDesc}
+        {/* Sabre Loading Bar */}
+        <div className="relative w-64 h-2 bg-gray-100 dark:bg-zinc-800 rounded-full overflow-hidden border border-gray-200/40 dark:border-zinc-700/50 shadow-inner">
+          {/* Sabre 1 */}
+          <div 
+            className="absolute top-0 bottom-0 w-1/3 blur-[1px] animate-sabre" 
+            style={{
+              background: `linear-gradient(to right, transparent, ${activeColor}, transparent)`,
+            }}
+          />
+          {/* Sabre 2 */}
+          <div 
+            className="absolute top-0 bottom-0 w-1/3 blur-[1px] animate-sabre" 
+            style={{
+              background: `linear-gradient(to right, transparent, ${activeColor}, transparent)`,
+              animationDelay: '0.6s'
+            }}
+          />
+          {/* Sabre 3 */}
+          <div 
+            className="absolute top-0 bottom-0 w-1/3 blur-[1px] animate-sabre" 
+            style={{
+              background: `linear-gradient(to right, transparent, ${activeColor}, transparent)`,
+              animationDelay: '1.2s'
+            }}
+          />
+        </div>
+
+        {/* Text Rotation Display */}
+        <div className="h-16 flex items-center justify-center">
+          <p className={`text-sm md:text-base font-bold text-gray-500 dark:text-gray-400 transition-all duration-300 ${
+            fade ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-2 scale-95'
+          }`}>
+            {steps[currentTextIndex]}
           </p>
-        </div>
-
-        {/* Progress Bar (Indeterminate) */}
-        <div className="mt-12 w-48 h-1.5 bg-gray-100 dark:bg-brand-darkBorder rounded-full overflow-hidden">
-          <div className="h-full bg-brand-primary w-1/3 rounded-full animate-progressMove" />
         </div>
       </div>
 
       <style>{`
-        @keyframes writing {
-          0% { transform: translate(0, 0) rotate(0deg); }
-          25% { transform: translate(10px, -5px) rotate(2deg); }
-          50% { transform: translate(-5px, 5px) rotate(-1deg); }
-          75% { transform: translate(8px, 2px) rotate(1deg); }
-          100% { transform: translate(0, 0) rotate(0deg); }
-        }
-        
-        @keyframes trailFade {
-          0% { opacity: 0; transform: scale(0.8) rotate(0deg); }
-          50% { opacity: 0.5; transform: scale(1.1) rotate(5deg); }
-          100% { opacity: 0; transform: scale(1.3) rotate(10deg); }
+        @keyframes sabreMove {
+          0% {
+            left: -40%;
+          }
+          100% {
+            left: 110%;
+          }
         }
 
-        @keyframes progressMove {
-          0% { transform: translateX(-100%); }
-          100% { transform: translateX(300%); }
-        }
-
-        .animate-writing {
-          animation: writing 3s ease-in-out infinite;
-        }
-
-        .animate-trailFade {
-          animation: trailFade 2s ease-out infinite;
-        }
-
-        .animate-progressMove {
-          animation: progressMove 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        .animate-sabre {
+          animation: sabreMove 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
         }
       `}</style>
     </div>

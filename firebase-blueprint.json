@@ -2,7 +2,7 @@
   "entities": {
     "UserProfile": {
       "title": "UserProfile",
-      "description": "User profile containing educational and personal details.",
+      "description": "User profile containing educational and personal details, and school administrative fields.",
       "type": "object",
       "properties": {
         "name": {
@@ -12,6 +12,25 @@
           "type": "string"
         },
         "birthDate": {
+          "type": "string"
+        },
+        "userType": {
+          "type": "string",
+          "enum": ["aluno", "escola"]
+        },
+        "schoolCode": {
+          "type": "string"
+        },
+        "phone": {
+          "type": "string"
+        },
+        "schoolName": {
+          "type": "string"
+        },
+        "schoolAddress": {
+          "type": "string"
+        },
+        "schoolPhone": {
           "type": "string"
         },
         "createdAt": {
