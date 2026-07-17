@@ -10,13 +10,16 @@ import {
   AlertCircle,
   Loader2,
   CheckCircle,
-  ArrowRight
+  ArrowRight,
+  School,
+  GraduationCap
 } from 'lucide-react';
 import { 
   auth, 
   googleProvider, 
   saveFirebaseUserProfile, 
-  fetchFirebaseUserProfile 
+  fetchFirebaseUserProfile,
+  getSchoolInfoAndClasses
 } from '../services/firebase';
 import { 
   signInWithPopup, 
@@ -29,7 +32,7 @@ import { KnowledgeArea, UserProfile } from '../types';
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAuthSuccess: (profile: UserProfile, firebaseUid: string) => void;
+  onAuthSuccess: (profile: UserProfile, firebaseUid: string, userType?: 'aluno' | 'escola', schoolCode?: string) => void;
   isDarkMode: boolean;
   isMandatory?: boolean; // When true, closing redirects or halts resultado visualization
   onCancelMandatory?: () => void;
@@ -58,6 +61,49 @@ const AuthModal: React.FC<AuthModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [googleUser, setGoogleUser] = useState<{ uid: string; email: string } | null>(null);
 
+  const [studentSchoolCode, setStudentSchoolCode] = useState('');
+  const [studentTurma, setStudentTurma] = useState('');
+  const [schoolClasses, setSchoolClasses] = useState<string[]>([]);
+  const [verifyingSchool, setVerifyingSchool] = useState(false);
+  const [verifiedSchoolName, setVerifiedSchoolName] = useState<string | null>(null);
+
+  // Automatic School Verification effect
+  useEffect(() => {
+    const checkSchool = async () => {
+      const code = studentSchoolCode.trim().toUpperCase();
+      if (code.length === 9) {
+        setVerifyingSchool(true);
+        setError(null);
+        try {
+          const info = await getSchoolInfoAndClasses(code);
+          if (info) {
+            setVerifiedSchoolName(info.schoolName);
+            setSchoolClasses(info.turmas || []);
+            if (info.turmas && info.turmas.length > 0) {
+              setStudentTurma(info.turmas[0]);
+            } else {
+              setStudentTurma('');
+            }
+          } else {
+            setVerifiedSchoolName(null);
+            setSchoolClasses([]);
+            setStudentTurma('');
+            setError('Código de escola inválido ou não cadastrado.');
+          }
+        } catch (e) {
+          console.error("Erro ao verificar escola:", e);
+        } finally {
+          setVerifyingSchool(false);
+        }
+      } else {
+        setVerifiedSchoolName(null);
+        setSchoolClasses([]);
+        setStudentTurma('');
+      }
+    };
+    checkSchool();
+  }, [studentSchoolCode]);
+
   // Reset fields when opening/closing
   useEffect(() => {
     if (isOpen) {
@@ -65,6 +111,11 @@ const AuthModal: React.FC<AuthModalProps> = ({
       setLoading(false);
       setGoogleUser(null);
       setMode(AuthMode.LOGIN);
+      setStudentSchoolCode('');
+      setStudentTurma('');
+      setSchoolClasses([]);
+      setVerifyingSchool(false);
+      setVerifiedSchoolName(null);
     }
   }, [isOpen]);
 
@@ -136,14 +187,29 @@ const AuthModal: React.FC<AuthModalProps> = ({
             defaultArea: dbProfile.defaultArea || KnowledgeArea.BASIC,
             avatar: dbProfile.avatar
           };
+          onAuthSuccess(formattedProfile, cred.user.uid, dbProfile.userType || 'aluno', dbProfile.schoolCode);
+        } else {
+          onAuthSuccess(formattedProfile, cred.user.uid);
         }
-        
-        onAuthSuccess(formattedProfile, cred.user.uid);
         onClose();
       } else if (mode === AuthMode.SIGNUP) {
         // Signup Flow
-        if (!name || !birthDate) {
-          setError('Por favor, preencha todos os campos obrigatórios.');
+        if (!name || !birthDate || !studentSchoolCode) {
+          setError('Por favor, preencha todos os campos obrigatórios incluindo o código da escola.');
+          setLoading(false);
+          return;
+        }
+
+        const code = studentSchoolCode.trim().toUpperCase();
+        const schoolInfo = await getSchoolInfoAndClasses(code);
+        if (!schoolInfo) {
+          setError('O código de escola informado não existe ou é inválido. Para criar uma conta de aluno, é obrigatório informar um código de escola válido fornecido por sua instituição.');
+          setLoading(false);
+          return;
+        }
+
+        if (schoolClasses.length > 0 && !studentTurma) {
+          setError('Por favor, selecione sua turma de estudo.');
           setLoading(false);
           return;
         }
@@ -158,6 +224,9 @@ const AuthModal: React.FC<AuthModalProps> = ({
           nickname,
           email,
           birthDate,
+          schoolCode: code,
+          turma: studentTurma || 'Geral',
+          userType: 'aluno',
           defaultArea: KnowledgeArea.BASIC,
           createdAt: new Date().toISOString()
         });
@@ -168,7 +237,7 @@ const AuthModal: React.FC<AuthModalProps> = ({
           defaultArea: KnowledgeArea.BASIC
         };
 
-        onAuthSuccess(formattedProfile, cred.user.uid);
+        onAuthSuccess(formattedProfile, cred.user.uid, 'aluno', code);
         onClose();
       }
     } catch (err: any) {
@@ -207,8 +276,8 @@ const AuthModal: React.FC<AuthModalProps> = ({
   const handleGoogleSetupSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!googleUser) return;
-    if (!name || !birthDate) {
-      setError('Por favor, defina o seu nome e data de nascimento.');
+    if (!name || !birthDate || !studentSchoolCode) {
+      setError('Por favor, defina o seu nome, data de nascimento e o código da escola.');
       return;
     }
 
@@ -216,6 +285,20 @@ const AuthModal: React.FC<AuthModalProps> = ({
     setError(null);
 
     try {
+      const code = studentSchoolCode.trim().toUpperCase();
+      const schoolInfo = await getSchoolInfoAndClasses(code);
+      if (!schoolInfo) {
+        setError('O código de escola informado não existe ou é inválido. Para criar uma conta de aluno, é obrigatório informar um código de escola válido fornecido por sua instituição.');
+        setLoading(false);
+        return;
+      }
+
+      if (schoolClasses.length > 0 && !studentTurma) {
+        setError('Por favor, selecione sua turma de estudo.');
+        setLoading(false);
+        return;
+      }
+
       const nickname = name.split(' ')[0];
       await saveFirebaseUserProfile(googleUser.uid, {
         uid: googleUser.uid,
@@ -223,6 +306,9 @@ const AuthModal: React.FC<AuthModalProps> = ({
         nickname,
         email: googleUser.email,
         birthDate,
+        schoolCode: code,
+        turma: studentTurma || 'Geral',
+        userType: 'aluno',
         defaultArea: KnowledgeArea.BASIC,
         createdAt: new Date().toISOString()
       });
@@ -233,7 +319,7 @@ const AuthModal: React.FC<AuthModalProps> = ({
         defaultArea: KnowledgeArea.BASIC
       };
 
-      onAuthSuccess(formattedProfile, googleUser.uid);
+      onAuthSuccess(formattedProfile, googleUser.uid, 'aluno', code);
       onClose();
     } catch (err) {
       console.error(err);
@@ -359,6 +445,64 @@ const AuthModal: React.FC<AuthModalProps> = ({
               </div>
             </div>
 
+            <div className="space-y-1.5">
+              <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">Código de Acesso da Escola *</label>
+              <div className="relative">
+                <span className="absolute inset-y-0 left-0 pl-4 flex items-center text-gray-400">
+                  <School size={18} />
+                </span>
+                <input 
+                  type="text" 
+                  required
+                  value={studentSchoolCode}
+                  onChange={(e) => setStudentSchoolCode(e.target.value.toUpperCase())}
+                  placeholder="Código fornecido por sua escola"
+                  className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                />
+              </div>
+              {verifyingSchool && (
+                <div className="text-[10px] font-bold text-gray-400 mt-1 flex items-center gap-1.5">
+                  <Loader2 size={12} className="animate-spin text-brand-primary shrink-0" />
+                  Verificando código escolar...
+                </div>
+              )}
+              {verifiedSchoolName && (
+                <div className="text-[10px] font-bold text-emerald-500 mt-1 flex items-center gap-1">
+                  <span>✓ Escola: {verifiedSchoolName}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Class Dropdown Selection */}
+            {verifiedSchoolName && (
+              <div className="space-y-1.5 animate-fadeIn">
+                <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">Sua Turma *</label>
+                <div className="relative">
+                  <span className="absolute inset-y-0 left-0 pl-4 flex items-center text-gray-400">
+                    <GraduationCap size={18} />
+                  </span>
+                  {schoolClasses.length > 0 ? (
+                    <select
+                      required
+                      value={studentTurma}
+                      onChange={(e) => setStudentTurma(e.target.value)}
+                      className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white appearance-none cursor-pointer"
+                    >
+                      {schoolClasses.map((turmaOption) => (
+                        <option key={turmaOption} value={turmaOption}>
+                          {turmaOption}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <div className="w-full bg-amber-500/5 border border-amber-500/20 py-3.5 pl-11 pr-4 rounded-xl text-xs font-semibold text-amber-600 dark:text-amber-400">
+                      Esta escola não possui turmas cadastradas. Cadastrando como "Geral".
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
             <button 
               type="submit"
               disabled={loading}
@@ -429,6 +573,64 @@ const AuthModal: React.FC<AuthModalProps> = ({
                       />
                     </div>
                   </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">Código de Acesso da Escola *</label>
+                    <div className="relative">
+                      <span className="absolute inset-y-0 left-0 pl-4 flex items-center text-gray-400">
+                        <School size={18} />
+                      </span>
+                      <input 
+                        type="text" 
+                        required
+                        value={studentSchoolCode}
+                        onChange={(e) => setStudentSchoolCode(e.target.value.toUpperCase())}
+                        placeholder="Código fornecido por sua escola"
+                        className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                      />
+                    </div>
+                    {verifyingSchool && (
+                      <div className="text-[10px] font-bold text-gray-400 mt-1 flex items-center gap-1.5">
+                        <Loader2 size={12} className="animate-spin text-brand-primary shrink-0" />
+                        Verificando código escolar...
+                      </div>
+                    )}
+                    {verifiedSchoolName && (
+                      <div className="text-[10px] font-bold text-emerald-500 mt-1 flex items-center gap-1">
+                        <span>✓ Escola: {verifiedSchoolName}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Class Dropdown Selection */}
+                  {verifiedSchoolName && (
+                    <div className="space-y-1.5 animate-fadeIn">
+                      <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">Sua Turma *</label>
+                      <div className="relative">
+                        <span className="absolute inset-y-0 left-0 pl-4 flex items-center text-gray-400">
+                          <GraduationCap size={18} />
+                        </span>
+                        {schoolClasses.length > 0 ? (
+                          <select
+                            required
+                            value={studentTurma}
+                            onChange={(e) => setStudentTurma(e.target.value)}
+                            className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white appearance-none cursor-pointer"
+                          >
+                            {schoolClasses.map((turmaOption) => (
+                              <option key={turmaOption} value={turmaOption}>
+                                {turmaOption}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <div className="w-full bg-amber-500/5 border border-amber-500/20 py-3.5 pl-11 pr-4 rounded-xl text-xs font-semibold text-amber-600 dark:text-amber-400">
+                            Esta escola não possui turmas cadastradas. Cadastrando como "Geral".
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </>
               )}
 

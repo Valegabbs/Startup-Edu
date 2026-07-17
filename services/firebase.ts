@@ -132,6 +132,10 @@ function handleFirestoreError(error: unknown, operationType: OperationType, path
  */
 export async function saveFirebaseUserProfile(uid: string, profile: Partial<DBUserProfile>): Promise<void> {
   if (!uid || uid === 'guest') return;
+  if (!auth.currentUser) {
+    console.warn(`saveFirebaseUserProfile ignored: No authenticated user session.`);
+    return;
+  }
   const userRef = doc(db, 'users', uid);
   try {
     const cleanedProfile = Object.fromEntries(
@@ -151,6 +155,10 @@ export async function saveFirebaseUserProfile(uid: string, profile: Partial<DBUs
  */
 export async function fetchFirebaseUserProfile(uid: string): Promise<DBUserProfile | null> {
   if (!uid || uid === 'guest') return null;
+  if (!auth.currentUser) {
+    console.warn(`fetchFirebaseUserProfile ignored: No authenticated user session.`);
+    return null;
+  }
   const userRef = doc(db, 'users', uid);
   try {
     const snap = await getDoc(userRef);
@@ -169,6 +177,10 @@ export async function fetchFirebaseUserProfile(uid: string): Promise<DBUserProfi
  */
 export async function saveHistoryItemToFirestore(uid: string, item: HistoryItem): Promise<void> {
   if (!uid || uid === 'guest') return;
+  if (!auth.currentUser) {
+    console.warn(`saveHistoryItemToFirestore ignored: No authenticated user session.`);
+    return;
+  }
   // We use the same item ID to synchronize seamlessly
   const docRef = doc(db, 'users', uid, 'history', item.id);
   
@@ -214,6 +226,10 @@ export async function saveHistoryItemToFirestore(uid: string, item: HistoryItem)
  */
 export async function fetchUserHistoryFromFirestore(uid: string): Promise<HistoryItem[]> {
   if (!uid || uid === 'guest') return [];
+  if (!auth.currentUser) {
+    console.warn(`fetchUserHistoryFromFirestore ignored: No authenticated user session.`);
+    return [];
+  }
   const collRef = collection(db, 'users', uid, 'history');
   // Order by createdAt or date descending
   const q = query(collRef);

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Tab } from '../types';
-import { Sparkles, GraduationCap, CheckCircle2, ArrowRight, ShieldCheck, FileText, Heart } from 'lucide-react';
+import { Sparkles, GraduationCap, CheckCircle2, ArrowRight, ShieldCheck, FileText, Heart, TrendingUp } from 'lucide-react';
 
 interface LandingPageProps {
   onEnterApp: () => void;
@@ -81,8 +81,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onNavigate, isDar
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           
           {/* Card 1: Redação */}
-          <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-2xl border border-gray-200 dark:border-brand-darkBorder shadow-sm space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-brand-primary/10 text-brand-primary flex items-center justify-center">
+          <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-2xl border border-gray-200 dark:border-brand-darkBorder shadow-sm hover:border-brand-primary/40 dark:hover:border-brand-primary/40 hover:-translate-y-1 hover:shadow-md transition-all duration-300 space-y-3">
+            <div className="w-10 h-10 rounded-xl bg-brand-primary/10 dark:bg-brand-primary/20 text-brand-primary flex items-center justify-center">
               <FileText size={20} />
             </div>
             <h3 className="font-bold text-sm md:text-base text-brand-black dark:text-white">Correção de Redação</h3>
@@ -92,8 +92,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onNavigate, isDar
           </div>
 
           {/* Card 2: Tutoria */}
-          <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-2xl border border-gray-200 dark:border-brand-darkBorder shadow-sm space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-650 flex items-center justify-center">
+          <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-2xl border border-gray-200 dark:border-brand-darkBorder shadow-sm hover:border-brand-primary/40 dark:hover:border-brand-primary/40 hover:-translate-y-1 hover:shadow-md transition-all duration-300 space-y-3">
+            <div className="w-10 h-10 rounded-xl bg-brand-primary/10 dark:bg-brand-primary/20 text-brand-primary flex items-center justify-center">
               <GraduationCap size={20} />
             </div>
             <h3 className="font-bold text-sm md:text-base text-brand-black dark:text-white">Plantão de Dúvidas 24h</h3>
@@ -102,14 +102,14 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onNavigate, isDar
             </p>
           </div>
 
-          {/* Card 3: Privacy */}
-          <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-2xl border border-gray-200 dark:border-brand-darkBorder shadow-sm space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
-              <ShieldCheck size={20} />
+          {/* Card 3: Acompanhamento & Evolução */}
+          <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-2xl border border-gray-200 dark:border-brand-darkBorder shadow-sm hover:border-brand-primary/40 dark:hover:border-brand-primary/40 hover:-translate-y-1 hover:shadow-md transition-all duration-300 space-y-3">
+            <div className="w-10 h-10 rounded-xl bg-brand-primary/10 dark:bg-brand-primary/20 text-brand-primary flex items-center justify-center">
+              <TrendingUp size={20} />
             </div>
-            <h3 className="font-bold text-sm md:text-base text-brand-black dark:text-white">Estudo Sem Cadastro</h3>
+            <h3 className="font-bold text-sm md:text-base text-brand-black dark:text-white">Aprimoramento e Evolução</h3>
             <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed font-semibold">
-              Seus dados de estudo e histórico de redações ficam salvos diretamente no seu próprio navegador de forma 100% privada e em conformidade total com a LGPD.
+              Todo o seu histórico de redações e dúvidas resolvidas fica salvo com total segurança. Acompanhe gráficos de desempenho, recorde explicações anteriores e veja todo o seu crescimento ao longo do tempo.
             </p>
           </div>
 

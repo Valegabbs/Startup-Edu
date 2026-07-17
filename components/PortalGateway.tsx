@@ -223,6 +223,14 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
             return;
           }
 
+          const code = studentSchoolCode.trim().toUpperCase();
+          const schoolInfo = await getSchoolInfoAndClasses(code);
+          if (!schoolInfo) {
+            setError('O código de escola informado não existe ou é inválido. Para criar uma conta de aluno, é obrigatório informar um código de escola válido fornecido por sua instituição.');
+            setLoading(false);
+            return;
+          }
+
           if (schoolClasses.length > 0 && !studentTurma) {
             setError('Por favor, selecione sua turma de estudo.');
             setLoading(false);
