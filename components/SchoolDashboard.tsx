@@ -24,7 +24,8 @@ import {
   Moon,
   School,
   Loader2,
-  Settings
+  Settings,
+  Plus
 } from 'lucide-react';
 import { 
   fetchStudentsBySchool, 
@@ -59,6 +60,7 @@ interface SchoolDashboardProps {
   isDarkMode: boolean;
   toggleTheme: () => void;
   onLogout: () => void;
+  onProfileUpdate?: (updates: { schoolName?: string; adminName?: string }) => void;
 }
 
 enum AdminSection {
@@ -68,6 +70,54 @@ enum AdminSection {
   CONFIG = 'CONFIG'
 }
 
+const populateSelectedGradesFromTurmas = (turmas: string[]) => {
+  const initialGrades: Record<string, { checked: boolean, divisions: string[] }> = {
+    "1º Ano Ensino Fundamental": { checked: false, divisions: ["", ""] },
+    "2º Ano Ensino Fundamental": { checked: false, divisions: ["", ""] },
+    "3º Ano Ensino Fundamental": { checked: false, divisions: ["", ""] },
+    "4º Ano Ensino Fundamental": { checked: false, divisions: ["", ""] },
+    "5º Ano Ensino Fundamental": { checked: false, divisions: ["", ""] },
+    "6º Ano Ensino Fundamental": { checked: false, divisions: ["", ""] },
+    "7º Ano Ensino Fundamental": { checked: false, divisions: ["", ""] },
+    "8º Ano Ensino Fundamental": { checked: false, divisions: ["", ""] },
+    "9º Ano Ensino Fundamental": { checked: false, divisions: ["", ""] },
+    "1º Ano Ensino Médio": { checked: false, divisions: ["", ""] },
+    "2º Ano Ensino Médio": { checked: false, divisions: ["", ""] },
+    "3º Ano Ensino Médio": { checked: false, divisions: ["", ""] },
+    "Extensivo / Vestibular": { checked: false, divisions: ["", ""] },
+  };
+
+  if (!turmas || turmas.length === 0) return initialGrades;
+
+  const populatedGrades = new Set<string>();
+
+  turmas.forEach(turma => {
+    let matchedGrade: string | null = null;
+    const keys = Object.keys(initialGrades).sort((a, b) => b.length - a.length);
+    for (const grade of keys) {
+      if (turma.startsWith(grade)) {
+        matchedGrade = grade;
+        break;
+      }
+    }
+
+    if (matchedGrade) {
+      initialGrades[matchedGrade].checked = true;
+      const division = turma.slice(matchedGrade.length).trim();
+      if (division) {
+        if (!populatedGrades.has(matchedGrade)) {
+          initialGrades[matchedGrade].divisions = [division];
+          populatedGrades.add(matchedGrade);
+        } else {
+          initialGrades[matchedGrade].divisions.push(division);
+        }
+      }
+    }
+  });
+
+  return initialGrades;
+};
+
 const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
   schoolCode,
   schoolName,
@@ -75,7 +125,8 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
   schoolUid,
   isDarkMode,
   toggleTheme,
-  onLogout
+  onLogout,
+  onProfileUpdate
 }) => {
   const [activeSection, setActiveSection] = useState<AdminSection>(AdminSection.OVERVIEW);
   const [students, setStudents] = useState<DBUserProfile[]>([]);
@@ -111,23 +162,34 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
   const [showClassesModal, setShowClassesModal] = useState(false);
   const [isSavingClasses, setIsSavingClasses] = useState(false);
   const [classesModalMode, setClassesModalMode] = useState<'CHECKBOX' | 'MANUAL'>('CHECKBOX');
-  const [selectedGrades, setSelectedGrades] = useState<Record<string, { checked: boolean, divisions: string }>>({
-    "1º Ano Ensino Fundamental": { checked: false, divisions: "A" },
-    "2º Ano Ensino Fundamental": { checked: false, divisions: "A" },
-    "3º Ano Ensino Fundamental": { checked: false, divisions: "A" },
-    "4º Ano Ensino Fundamental": { checked: false, divisions: "A" },
-    "5º Ano Ensino Fundamental": { checked: false, divisions: "A" },
-    "6º Ano Ensino Fundamental": { checked: false, divisions: "A" },
-    "7º Ano Ensino Fundamental": { checked: false, divisions: "A" },
-    "8º Ano Ensino Fundamental": { checked: false, divisions: "A" },
-    "9º Ano Ensino Fundamental": { checked: false, divisions: "A" },
-    "1º Ano Ensino Médio": { checked: false, divisions: "A, B" },
-    "2º Ano Ensino Médio": { checked: false, divisions: "A, B" },
-    "3º Ano Ensino Médio": { checked: false, divisions: "A, B" },
-    "Extensivo / Vestibular": { checked: false, divisions: "" },
+  const [selectedGrades, setSelectedGrades] = useState<Record<string, { checked: boolean, divisions: string[] }>>({
+    "1º Ano Ensino Fundamental": { checked: false, divisions: ["", ""] },
+    "2º Ano Ensino Fundamental": { checked: false, divisions: ["", ""] },
+    "3º Ano Ensino Fundamental": { checked: false, divisions: ["", ""] },
+    "4º Ano Ensino Fundamental": { checked: false, divisions: ["", ""] },
+    "5º Ano Ensino Fundamental": { checked: false, divisions: ["", ""] },
+    "6º Ano Ensino Fundamental": { checked: false, divisions: ["", ""] },
+    "7º Ano Ensino Fundamental": { checked: false, divisions: ["", ""] },
+    "8º Ano Ensino Fundamental": { checked: false, divisions: ["", ""] },
+    "9º Ano Ensino Fundamental": { checked: false, divisions: ["", ""] },
+    "1º Ano Ensino Médio": { checked: false, divisions: ["", ""] },
+    "2º Ano Ensino Médio": { checked: false, divisions: ["", ""] },
+    "3º Ano Ensino Médio": { checked: false, divisions: ["", ""] },
+    "Extensivo / Vestibular": { checked: false, divisions: ["", ""] },
   });
   const [manualClasses, setManualClasses] = useState<string[]>([]);
   const [newManualClassInput, setNewManualClassInput] = useState('');
+
+  const [editSchoolName, setEditSchoolName] = useState(schoolName);
+  const [editAdminName, setEditAdminName] = useState(adminName);
+
+  useEffect(() => {
+    setEditSchoolName(schoolName);
+  }, [schoolName]);
+
+  useEffect(() => {
+    setEditAdminName(adminName);
+  }, [adminName]);
 
   // Fetch school classes upon mount
   useEffect(() => {
@@ -143,6 +205,9 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
           } else {
             // Pre-fill manualClasses with existing classes for editing
             setManualClasses(turmas);
+            // Pre-fill selectedGrades with parsed turmas for editing
+            const prefilled = populateSelectedGradesFromTurmas(turmas);
+            setSelectedGrades(prefilled);
           }
         }
       } catch (err) {
@@ -157,17 +222,13 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
     let finalClasses: string[] = [];
 
     if (classesModalMode === 'CHECKBOX') {
-      (Object.entries(selectedGrades) as [string, { checked: boolean; divisions: string }][]).forEach(([gradeName, info]) => {
+      (Object.entries(selectedGrades) as [string, { checked: boolean; divisions: string[] }][]).forEach(([gradeName, info]) => {
         if (info.checked) {
-          if (info.divisions && info.divisions.trim()) {
-            const divs = info.divisions.split(',').map(d => d.trim().toUpperCase()).filter(Boolean);
-            if (divs.length > 0) {
-              divs.forEach(d => {
-                finalClasses.push(`${gradeName} ${d}`);
-              });
-            } else {
-              finalClasses.push(gradeName);
-            }
+          const divs = info.divisions.map(d => d.trim().toUpperCase()).filter(Boolean);
+          if (divs.length > 0) {
+            divs.forEach(d => {
+              finalClasses.push(`${gradeName} ${d}`);
+            });
           } else {
             finalClasses.push(gradeName);
           }
@@ -193,6 +254,64 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
       alert("Houve um erro ao registrar as turmas no banco de dados. Tente novamente.");
     } finally {
       setIsSavingClasses(false);
+    }
+  };
+
+  const [isSavingConfig, setIsSavingConfig] = useState(false);
+
+  const handleSaveConfig = async () => {
+    if (!editSchoolName.trim() || !editAdminName.trim()) {
+      alert("Por favor, preencha o nome da escola e o nome do administrador.");
+      return;
+    }
+    
+    setIsSavingConfig(true);
+    let finalClasses: string[] = [];
+
+    if (classesModalMode === 'CHECKBOX') {
+      (Object.entries(selectedGrades) as [string, { checked: boolean; divisions: string[] }][]).forEach(([gradeName, info]) => {
+        if (info.checked) {
+          const divs = info.divisions.map(d => d.trim().toUpperCase()).filter(Boolean);
+          if (divs.length > 0) {
+            divs.forEach(d => {
+              finalClasses.push(`${gradeName} ${d}`);
+            });
+          } else {
+            finalClasses.push(gradeName);
+          }
+        }
+      });
+    } else {
+      finalClasses = manualClasses.map(c => c.trim()).filter(Boolean);
+    }
+
+    if (finalClasses.length === 0) {
+      alert("Por favor, selecione ou adicione pelo menos uma turma antes de salvar.");
+      setIsSavingConfig(false);
+      return;
+    }
+
+    try {
+      await saveFirebaseUserProfile(schoolUid, {
+        name: editAdminName.trim(),
+        schoolName: editSchoolName.trim(),
+        turmas: finalClasses
+      });
+
+      setSchoolClasses(finalClasses);
+      setNotification("Configurações gerais salvas com sucesso!");
+
+      if (onProfileUpdate) {
+        onProfileUpdate({
+          schoolName: editSchoolName.trim(),
+          adminName: editAdminName.trim()
+        });
+      }
+    } catch (err) {
+      console.error("Erro ao salvar configurações gerais:", err);
+      alert("Houve um erro ao salvar as configurações. Tente novamente.");
+    } finally {
+      setIsSavingConfig(false);
     }
   };
 
@@ -515,32 +634,13 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
         border: 'border-violet-500/10', 
         hoverBorder: 'hover:border-violet-500/30',
         bgHover: 'hover:bg-violet-500/20',
-        fill: '#8B5CF6' 
+        fill: '#8B5CF6',
+        focusRing: 'focus:border-violet-500 focus:ring-1 focus:ring-violet-500/20'
       };
     }
     
     switch (selectedPerformanceArea) {
       case KnowledgeArea.HUMANAS:
-        return { 
-          color: 'blue', 
-          primary: 'text-blue-600 dark:text-blue-400', 
-          bg: 'bg-blue-500/10', 
-          border: 'border-blue-500/10', 
-          hoverBorder: 'hover:border-blue-500/30',
-          bgHover: 'hover:bg-blue-500/20',
-          fill: '#3B82F6' 
-        };
-      case KnowledgeArea.LINGUAGENS:
-        return { 
-          color: 'green', 
-          primary: 'text-green-600 dark:text-green-400', 
-          bg: 'bg-green-500/10', 
-          border: 'border-green-500/10', 
-          hoverBorder: 'hover:border-green-500/30',
-          bgHover: 'hover:bg-green-500/20',
-          fill: '#10B981' 
-        };
-      case KnowledgeArea.EXATAS:
         return { 
           color: 'orange', 
           primary: 'text-orange-600 dark:text-orange-400', 
@@ -548,9 +648,21 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
           border: 'border-orange-500/10', 
           hoverBorder: 'hover:border-orange-500/30',
           bgHover: 'hover:bg-orange-500/20',
-          fill: '#F97316' 
+          fill: '#F97316',
+          focusRing: 'focus:border-orange-500 focus:ring-1 focus:ring-orange-500/20'
         };
-      case KnowledgeArea.NATUREZA:
+      case KnowledgeArea.LINGUAGENS:
+        return { 
+          color: 'red', 
+          primary: 'text-red-600 dark:text-red-400', 
+          bg: 'bg-red-500/10', 
+          border: 'border-red-500/10', 
+          hoverBorder: 'hover:border-red-500/30',
+          bgHover: 'hover:bg-red-500/20',
+          fill: '#EF4444',
+          focusRing: 'focus:border-red-500 focus:ring-1 focus:ring-red-500/20'
+        };
+      case KnowledgeArea.EXATAS:
         return { 
           color: 'purple', 
           primary: 'text-purple-600 dark:text-purple-400', 
@@ -558,17 +670,30 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
           border: 'border-purple-500/10', 
           hoverBorder: 'hover:border-purple-500/30',
           bgHover: 'hover:bg-purple-500/20',
-          fill: '#8B5CF6' 
+          fill: '#8B5CF6',
+          focusRing: 'focus:border-purple-500 focus:ring-1 focus:ring-purple-500/20'
+        };
+      case KnowledgeArea.NATUREZA:
+        return { 
+          color: 'emerald', 
+          primary: 'text-emerald-600 dark:text-emerald-400', 
+          bg: 'bg-emerald-500/10', 
+          border: 'border-emerald-500/10', 
+          hoverBorder: 'hover:border-emerald-500/30',
+          bgHover: 'hover:bg-emerald-500/20',
+          fill: '#10B981',
+          focusRing: 'focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20'
         };
       case KnowledgeArea.REDACAO:
         return { 
-          color: 'sky', 
-          primary: 'text-sky-600 dark:text-sky-400', 
-          bg: 'bg-sky-500/10', 
-          border: 'border-sky-500/10', 
-          hoverBorder: 'hover:border-sky-500/30',
-          bgHover: 'hover:bg-sky-500/20',
-          fill: '#0EA5E9' 
+          color: 'blue', 
+          primary: 'text-blue-600 dark:text-blue-400', 
+          bg: 'bg-blue-500/10', 
+          border: 'border-blue-500/10', 
+          hoverBorder: 'hover:border-blue-500/30',
+          bgHover: 'hover:bg-blue-500/20',
+          fill: '#3B82F6',
+          focusRing: 'focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20'
         };
       default:
         return { 
@@ -578,10 +703,70 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
           border: 'border-violet-500/10', 
           hoverBorder: 'hover:border-violet-500/30',
           bgHover: 'hover:bg-violet-500/20',
-          fill: '#8B5CF6' 
+          fill: '#8B5CF6',
+          focusRing: 'focus:border-violet-500 focus:ring-1 focus:ring-violet-500/20'
         };
     }
   }, [selectedPerformanceArea]);
+
+  const getItemTheme = React.useCallback((area: KnowledgeArea | string) => {
+    switch (area) {
+      case KnowledgeArea.HUMANAS:
+        return { 
+          color: 'orange', 
+          primary: 'text-orange-600 dark:text-orange-400', 
+          bg: 'bg-orange-500/10', 
+          border: 'border-orange-500/15', 
+          fill: '#F97316',
+          brand: 'bg-orange-500'
+        };
+      case KnowledgeArea.LINGUAGENS:
+        return { 
+          color: 'red', 
+          primary: 'text-red-600 dark:text-red-400', 
+          bg: 'bg-red-500/10', 
+          border: 'border-red-500/15', 
+          fill: '#EF4444',
+          brand: 'bg-red-500'
+        };
+      case KnowledgeArea.EXATAS:
+        return { 
+          color: 'purple', 
+          primary: 'text-purple-600 dark:text-purple-400', 
+          bg: 'bg-purple-500/10', 
+          border: 'border-purple-500/15', 
+          fill: '#8B5CF6',
+          brand: 'bg-purple-500'
+        };
+      case KnowledgeArea.NATUREZA:
+        return { 
+          color: 'emerald', 
+          primary: 'text-emerald-600 dark:text-emerald-400', 
+          bg: 'bg-emerald-500/10', 
+          border: 'border-emerald-500/15', 
+          fill: '#10B981',
+          brand: 'bg-emerald-500'
+        };
+      case KnowledgeArea.REDACAO:
+        return { 
+          color: 'blue', 
+          primary: 'text-blue-600 dark:text-blue-400', 
+          bg: 'bg-blue-500/10', 
+          border: 'border-blue-500/15', 
+          fill: '#3B82F6',
+          brand: 'bg-blue-500'
+        };
+      default:
+        return { 
+          color: 'violet', 
+          primary: 'text-violet-600 dark:text-violet-400', 
+          bg: 'bg-violet-500/10', 
+          border: 'border-violet-500/15', 
+          fill: '#8B5CF6',
+          brand: 'bg-purple-500'
+        };
+    }
+  }, []);
 
   const usageEvolutionData = React.useMemo(() => {
     if (!selectedPerformanceArea) return [];
@@ -972,14 +1157,14 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
       
       {/* Toast Notification */}
       {notification && (
-        <div className="fixed top-6 right-6 z-[300] bg-brand-primary text-white p-4 rounded-2xl shadow-xl flex items-center gap-3 animate-slideIn">
+        <div className="fixed top-6 right-6 z-[300] bg-brand-primary text-[var(--brand-primary-foreground,#FFFFFF)] p-4 rounded-2xl shadow-xl flex items-center gap-3 animate-slideIn">
           <Check size={18} />
           <span className="font-bold text-sm">{notification}</span>
         </div>
       )}
 
       {/* --- SIDEBAR --- */}
-      <nav className="fixed top-0 left-0 h-full flex flex-col z-50 bg-white dark:bg-brand-darkSurface border-r border-gray-100 dark:border-brand-darkBorder w-20 hover:w-64 transition-all duration-300 group">
+      <nav className="fixed top-0 left-0 h-full flex flex-col z-50 bg-white dark:bg-brand-darkSurface border-r border-gray-200 dark:border-brand-darkBorder w-20 hover:w-64 transition-all duration-300 group">
         
         {/* Branding header */}
         <div className="mb-10 h-24 pt-6 relative flex items-center justify-center shrink-0">
@@ -1041,6 +1226,23 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
               Análise de Desempenho
             </span>
           </button>
+
+          <button
+            onClick={() => setActiveSection(AdminSection.CONFIG)}
+            className={`
+              flex items-center rounded-2xl transition-all duration-300 font-bold text-base relative h-12 mx-2 cursor-pointer
+              ${activeSection === AdminSection.CONFIG
+                ? 'bg-violet-500/10 text-violet-600 dark:text-violet-400'
+                : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-50 dark:hover:bg-brand-darkBorder/40'}
+            `}
+          >
+            <div className="w-12 md:w-[56px] shrink-0 flex justify-center items-center">
+              <Settings size={22} />
+            </div>
+            <span className="whitespace-nowrap transition-all duration-300 opacity-0 group-hover:opacity-100 font-bold text-sm">
+              Configurações Gerais
+            </span>
+          </button>
         </div>
 
         {/* School Profile Card & Logout (no hard divider) */}
@@ -1060,7 +1262,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
           </button>
 
           {/* Profile Badge */}
-          <div className="flex items-center rounded-2xl transition-all duration-300 h-12 mx-2 p-1 bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder/40 overflow-hidden">
+          <div className="flex items-center rounded-2xl transition-all duration-300 h-12 mx-2 p-1 bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder/40 overflow-hidden">
             <div className="w-10 h-10 shrink-0 flex justify-center items-center">
               <div className="w-8 h-8 rounded-xl bg-violet-600 text-white flex items-center justify-center font-black text-sm">
                 {schoolName.charAt(0)}
@@ -1091,7 +1293,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
       <main className="pl-24 md:pl-28 flex-1 p-4 md:p-12 max-w-7xl mx-auto transition-all duration-300 space-y-8 min-h-screen">
         
         {/* Header toolbar */}
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-gray-100 dark:border-brand-darkBorder/40">
+        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-gray-200 dark:border-brand-darkBorder/40">
           <div>
             <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-violet-600 dark:text-violet-400">
               <School size={12} />
@@ -1118,7 +1320,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
               className={`p-3 rounded-2xl cursor-pointer transition-all border shrink-0 ${
                 copied 
                   ? 'bg-violet-600 border-violet-600 text-white' 
-                  : 'bg-white dark:bg-brand-darkSurface border-gray-150 dark:border-brand-darkBorder text-violet-600 hover:scale-105 active:scale-95 shadow-sm'
+                  : 'bg-white dark:bg-brand-darkSurface border-gray-200 dark:border-brand-darkBorder text-violet-600 hover:scale-105 active:scale-95 shadow-sm'
               }`}
             >
               {copied ? <Check size={18} /> : <Copy size={18} />}
@@ -1151,7 +1353,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
 
             {/* Cards Grid - Pushed below the Integration Guide with unified purple styling */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-[2rem] border border-gray-100 dark:border-brand-darkBorder shadow-sm space-y-4">
+              <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-[2rem] border border-gray-200 dark:border-brand-darkBorder shadow-sm space-y-4">
                 <div className="w-12 h-12 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center">
                   <Users size={24} />
                 </div>
@@ -1161,7 +1363,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                 </div>
               </div>
 
-              <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-[2rem] border border-gray-100 dark:border-brand-darkBorder shadow-sm space-y-4">
+              <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-[2rem] border border-gray-200 dark:border-brand-darkBorder shadow-sm space-y-4">
                 <div className="w-12 h-12 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center">
                   <FileText size={24} />
                 </div>
@@ -1171,7 +1373,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                 </div>
               </div>
 
-              <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-[2rem] border border-gray-100 dark:border-brand-darkBorder shadow-sm space-y-4">
+              <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-[2rem] border border-gray-200 dark:border-brand-darkBorder shadow-sm space-y-4">
                 <div className="w-12 h-12 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center">
                   <Award size={24} />
                 </div>
@@ -1181,7 +1383,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                 </div>
               </div>
 
-              <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-[2rem] border border-gray-100 dark:border-brand-darkBorder shadow-sm space-y-4">
+              <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-[2rem] border border-gray-200 dark:border-brand-darkBorder shadow-sm space-y-4">
                 <div className="w-12 h-12 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center">
                   <MessageSquare size={24} />
                 </div>
@@ -1197,7 +1399,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
             {/* Recent Activites & Quick list of student leaders */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               {/* Leaderboard students */}
-              <div className="bg-white dark:bg-brand-darkSurface p-6 md:p-8 rounded-[2.5rem] border border-gray-100 dark:border-brand-darkBorder shadow-sm space-y-6 lg:col-span-1">
+              <div className="bg-white dark:bg-brand-darkSurface p-6 md:p-8 rounded-[2.5rem] border border-gray-200 dark:border-brand-darkBorder shadow-sm space-y-6 lg:col-span-1">
                 <div>
                   <h3 className="font-black text-lg text-brand-black dark:text-white">Alunos em Destaque</h3>
                   <p className="text-xs text-gray-400 font-medium">Melhores notas e desempenho acadêmico.</p>
@@ -1205,7 +1407,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
 
                 <div className="space-y-4">
                   {students.slice(0, 4).map((student, i) => (
-                    <div key={student.uid} className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder/60 rounded-2xl">
+                    <div key={student.uid} className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder/60 rounded-2xl">
                       <div className="w-8 h-8 rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center font-black text-sm">
                         {i + 1}º
                       </div>
@@ -1226,7 +1428,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
               </div>
 
               {/* Doubt analysis preview */}
-              <div className="bg-white dark:bg-brand-darkSurface p-6 md:p-8 rounded-[2.5rem] border border-gray-100 dark:border-brand-darkBorder shadow-sm space-y-6 lg:col-span-2">
+              <div className="bg-white dark:bg-brand-darkSurface p-6 md:p-8 rounded-[2.5rem] border border-gray-200 dark:border-brand-darkBorder shadow-sm space-y-6 lg:col-span-2">
                 <div>
                   <h3 className="font-black text-lg text-brand-black dark:text-white">Áreas Mais Acessadas</h3>
                   <p className="text-xs text-gray-400 font-medium">Uso total de cada área de conhecimento pelos alunos da escola.</p>
@@ -1259,7 +1461,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
           <div className="space-y-6 animate-fadeIn">
             
             {/* Header with Search and Period selection */}
-            <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-[2.2rem] border border-gray-100 dark:border-brand-darkBorder shadow-sm flex flex-col md:flex-row gap-4 items-center justify-between">
+            <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-[2.2rem] border border-gray-200 dark:border-brand-darkBorder shadow-sm flex flex-col md:flex-row gap-4 items-center justify-between">
               
               {/* Search Bar */}
               <div className="relative w-full md:max-w-md">
@@ -1271,14 +1473,14 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                   placeholder="Pesquisar aluno por nome ou e-mail..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-3 pl-11 pr-4 rounded-2xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                  className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3 pl-11 pr-4 rounded-2xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
                 />
               </div>
 
               {/* Filter selections */}
               <div className="flex items-center gap-3 w-full md:w-auto shrink-0">
                 <span className="text-xs font-black uppercase text-gray-400 hidden sm:inline">Período de Entrada:</span>
-                <div className="flex gap-1.5 p-1 bg-gray-50 dark:bg-brand-darkBg rounded-xl border border-gray-100 dark:border-brand-darkBorder w-full sm:w-auto">
+                <div className="flex gap-1.5 p-1 bg-gray-50 dark:bg-brand-darkBg rounded-xl border border-gray-200 dark:border-brand-darkBorder w-full sm:w-auto">
                   <button
                     onClick={() => setPeriodFilter('all')}
                     className={`px-4 py-2 rounded-lg font-bold text-xs transition-all cursor-pointer flex-1 sm:flex-none ${
@@ -1315,7 +1517,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
             </div>
 
             {/* Students List Table */}
-            <div className="bg-white dark:bg-brand-darkSurface rounded-[2.5rem] border border-gray-100 dark:border-brand-darkBorder shadow-sm overflow-hidden">
+            <div className="bg-white dark:bg-brand-darkSurface rounded-[2.5rem] border border-gray-200 dark:border-brand-darkBorder shadow-sm overflow-hidden">
               {loading ? (
                 <div className="flex flex-col items-center justify-center py-20 gap-4">
                   <Loader2 size={36} className="text-brand-primary animate-spin" />
@@ -1330,7 +1532,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-gray-100 dark:border-brand-darkBorder/40 bg-gray-50/50 dark:bg-brand-darkBg/20">
+                      <tr className="border-b border-gray-200 dark:border-brand-darkBorder/40 bg-gray-50/50 dark:bg-brand-darkBg/20">
                         <th className="p-6 text-[10px] font-black uppercase tracking-wider text-gray-400">Aluno</th>
                         <th className="p-6 text-[10px] font-black uppercase tracking-wider text-gray-400">Contato / Telefone</th>
                         <th className="p-6 text-[10px] font-black uppercase tracking-wider text-gray-400 hidden md:table-cell">Data de Entrada</th>
@@ -1338,7 +1540,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                         <th className="p-6 text-[10px] font-black uppercase tracking-wider text-gray-400 text-right">Ações</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100 dark:divide-brand-darkBorder/40">
+                    <tbody className="divide-y divide-gray-200 dark:divide-brand-darkBorder/40">
                       {filteredStudents.map((student) => (
                         <tr key={student.uid} className="hover:bg-gray-50/50 dark:hover:bg-brand-darkBg/10 transition-colors">
                           <td className="p-6">
@@ -1395,25 +1597,63 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
         {activeSection === AdminSection.INSIGHTS && (
           <div className="space-y-8 animate-fadeIn" id="analise-desempenho-view">
             
-            {/* Header / Configurações Gerais Redirect */}
-            <div className="bg-white dark:bg-brand-darkSurface p-6 md:p-8 rounded-[2.5rem] border border-gray-100 dark:border-brand-darkBorder shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            {/* Header / KPI Cards at the top */}
+            <div className="space-y-6 animate-fadeIn">
               <div>
                 <h3 className="font-black text-xl text-brand-black dark:text-white">Análise de Desempenho</h3>
                 <p className="text-xs text-gray-400 font-semibold mt-0.5">
                   Filtros interativos e indicadores pedagógicos unificados do corpo docente.
                 </p>
               </div>
-              <button
-                onClick={() => setActiveSection(AdminSection.CONFIG)}
-                className="px-4 py-2.5 bg-violet-500/10 hover:bg-violet-500/20 text-violet-600 dark:text-violet-400 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center gap-2 border border-violet-500/10 cursor-pointer transition-all"
-              >
-                <Settings size={14} />
-                Configurar Turmas
-              </button>
+
+              {/* Metrics Grid at the top */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {/* Metric 1: Avg Essay Score */}
+                <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-[2rem] border border-gray-200 dark:border-brand-darkBorder shadow-sm flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0">
+                    <Award size={24} />
+                  </div>
+                  <div>
+                    <p className="text-[9px] font-black text-gray-400 uppercase tracking-wider">Média Redação</p>
+                    <p className="text-xl font-black text-brand-black dark:text-white">
+                      {performanceMetrics.avgEssayScore > 0 ? `${performanceMetrics.avgEssayScore} / 1000` : 'Sem dados'}
+                    </p>
+                    <p className="text-[10px] text-gray-400 font-semibold mt-0.5">Média das redações corrigidas</p>
+                  </div>
+                </div>
+
+                {/* Metric 2: Total Tutorings */}
+                <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-[2rem] border border-gray-200 dark:border-brand-darkBorder shadow-sm flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0">
+                    <GraduationCap size={24} />
+                  </div>
+                  <div>
+                    <p className="text-[9px] font-black text-gray-400 uppercase tracking-wider">Total de Tutorias</p>
+                    <p className="text-xl font-black text-brand-black dark:text-white">
+                      {performanceMetrics.totalTutorials} {performanceMetrics.totalTutorials === 1 ? 'atendimento' : 'atendimentos'}
+                    </p>
+                    <p className="text-[10px] text-gray-400 font-semibold mt-0.5">Dúvidas esclarecidas com a IA</p>
+                  </div>
+                </div>
+
+                {/* Metric 3: Total Essays */}
+                <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-[2rem] border border-gray-200 dark:border-brand-darkBorder shadow-sm flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0">
+                    <FileText size={24} />
+                  </div>
+                  <div>
+                    <p className="text-[9px] font-black text-gray-400 uppercase tracking-wider">Redações Escritas</p>
+                    <p className="text-xl font-black text-brand-black dark:text-white">
+                      {performanceMetrics.totalEssays} {performanceMetrics.totalEssays === 1 ? 'redação' : 'redações'}
+                    </p>
+                    <p className="text-[10px] text-gray-400 font-semibold mt-0.5">Textos submetidos pelos alunos</p>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Interactive Filters Panel */}
-            <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-[2rem] border border-gray-100 dark:border-brand-darkBorder shadow-sm space-y-4">
+            <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-[2rem] border border-gray-200 dark:border-brand-darkBorder shadow-sm space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                 
                 {/* Filter: Period */}
@@ -1422,7 +1662,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                   <select
                     value={filterPeriod}
                     onChange={(e) => setFilterPeriod(e.target.value as any)}
-                    className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-2.5 px-3 rounded-xl text-xs font-semibold text-brand-black dark:text-white outline-none cursor-pointer"
+                    className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-2.5 px-3 rounded-xl text-xs font-semibold text-brand-black dark:text-white outline-none cursor-pointer"
                   >
                     <option value="ALL">Todos os tempos</option>
                     <option value="7">Últimos 7 dias</option>
@@ -1445,7 +1685,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                         setSelectedPerformanceArea(val as KnowledgeArea);
                       }
                     }}
-                    className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-2.5 px-3 rounded-xl text-xs font-semibold text-brand-black dark:text-white outline-none cursor-pointer"
+                    className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-2.5 px-3 rounded-xl text-xs font-semibold text-brand-black dark:text-white outline-none cursor-pointer"
                   >
                     <option value="ALL">Todas as áreas</option>
                     <option value={KnowledgeArea.REDACAO}>Redação</option>
@@ -1462,7 +1702,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                   <select
                     value={filterSubject}
                     onChange={(e) => setFilterSubject(e.target.value)}
-                    className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-2.5 px-3 rounded-xl text-xs font-semibold text-brand-black dark:text-white outline-none cursor-pointer"
+                    className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-2.5 px-3 rounded-xl text-xs font-semibold text-brand-black dark:text-white outline-none cursor-pointer"
                   >
                     <option value="ALL">Todas as matérias</option>
                     {uniqueSubjects.map(subj => (
@@ -1477,7 +1717,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                   <select
                     value={filterTurma}
                     onChange={(e) => setFilterTurma(e.target.value)}
-                    className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-2.5 px-3 rounded-xl text-xs font-semibold text-brand-black dark:text-white outline-none cursor-pointer"
+                    className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-2.5 px-3 rounded-xl text-xs font-semibold text-brand-black dark:text-white outline-none cursor-pointer"
                   >
                     <option value="ALL">Todas as turmas</option>
                     {uniqueTurmas.map(t => (
@@ -1494,7 +1734,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                     value={filterStudentName}
                     onChange={(e) => setFilterStudentName(e.target.value)}
                     placeholder="Buscar aluno..."
-                    className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-2 px-3 rounded-xl text-xs font-semibold text-brand-black dark:text-white outline-none focus:border-brand-primary h-[38px]"
+                    className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-2 px-3 rounded-xl text-xs font-semibold text-brand-black dark:text-white outline-none focus:border-brand-primary h-[38px]"
                   />
                 </div>
 
@@ -1509,7 +1749,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                   <select
                     value={performanceSortOrder}
                     onChange={(e) => setPerformanceSortOrder(e.target.value as 'DESC' | 'ASC')}
-                    className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-2.5 px-3 rounded-xl text-xs font-semibold text-brand-black dark:text-white outline-none cursor-pointer"
+                    className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-2.5 px-3 rounded-xl text-xs font-semibold text-brand-black dark:text-white outline-none cursor-pointer"
                   >
                     <option value="DESC">Melhor Desempenho (Maior para Menor)</option>
                     <option value="ASC">Pior Desempenho (Menor para Maior)</option>
@@ -1524,7 +1764,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                     value={performanceMinLimit}
                     onChange={(e) => setPerformanceMinLimit(e.target.value)}
                     placeholder="Ex: 800 para redação, 5 para tutorias"
-                    className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-2 px-3 rounded-xl text-xs font-semibold text-brand-black dark:text-white outline-none focus:border-brand-primary h-[38px]"
+                    className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-2 px-3 rounded-xl text-xs font-semibold text-brand-black dark:text-white outline-none focus:border-brand-primary h-[38px]"
                   />
                 </div>
 
@@ -1536,59 +1776,14 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                     value={performanceMaxLimit}
                     onChange={(e) => setPerformanceMaxLimit(e.target.value)}
                     placeholder="Ex: 960 para redação, 20 para tutorias"
-                    className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-2 px-3 rounded-xl text-xs font-semibold text-brand-black dark:text-white outline-none focus:border-brand-primary h-[38px]"
+                    className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-2 px-3 rounded-xl text-xs font-semibold text-brand-black dark:text-white outline-none focus:border-brand-primary h-[38px]"
                   />
                 </div>
 
               </div>
             </div>
 
-            {/* Metrics Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              
-              {/* Metric 1: Avg Essay Score */}
-              <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-[2rem] border border-gray-100 dark:border-brand-darkBorder shadow-sm flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0">
-                  <Award size={24} />
-                </div>
-                <div>
-                  <p className="text-[9px] font-black text-gray-400 uppercase tracking-wider">Média Redação</p>
-                  <p className="text-xl font-black text-brand-black dark:text-white">
-                    {performanceMetrics.avgEssayScore > 0 ? `${performanceMetrics.avgEssayScore} / 1000` : 'Sem dados'}
-                  </p>
-                  <p className="text-[10px] text-gray-400 font-semibold mt-0.5">Média das redações corrigidas</p>
-                </div>
-              </div>
-
-              {/* Metric 2: Total Tutorings */}
-              <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-[2rem] border border-gray-100 dark:border-brand-darkBorder shadow-sm flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0">
-                  <GraduationCap size={24} />
-                </div>
-                <div>
-                  <p className="text-[9px] font-black text-gray-400 uppercase tracking-wider">Total de Tutorias</p>
-                  <p className="text-xl font-black text-brand-black dark:text-white">
-                    {performanceMetrics.totalTutorials} {performanceMetrics.totalTutorials === 1 ? 'atendimento' : 'atendimentos'}
-                  </p>
-                  <p className="text-[10px] text-gray-400 font-semibold mt-0.5">Dúvidas esclarecidas com a IA</p>
-                </div>
-              </div>
-
-              {/* Metric 3: Total Essays */}
-              <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-[2rem] border border-gray-100 dark:border-brand-darkBorder shadow-sm flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0">
-                  <FileText size={24} />
-                </div>
-                <div>
-                  <p className="text-[9px] font-black text-gray-400 uppercase tracking-wider">Redações Escritas</p>
-                  <p className="text-xl font-black text-brand-black dark:text-white">
-                    {performanceMetrics.totalEssays} {performanceMetrics.totalEssays === 1 ? 'redação' : 'redações'}
-                  </p>
-                  <p className="text-[10px] text-gray-400 font-semibold mt-0.5">Textos submetidos pelos alunos</p>
-                </div>
-              </div>
-
-            </div>
+            {/* Metrics moved to the top of the page */}
 
             {/* Performance Sub-selection & Dynamic Reports Section */}
             {!selectedPerformanceArea ? (
@@ -1735,14 +1930,14 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                 </div>
 
                 {/* Specific Area Filters */}
-                <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-[2rem] border border-gray-100 dark:border-brand-darkBorder shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-[2rem] border border-gray-200 dark:border-brand-darkBorder shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {/* Filter: Period */}
                   <div className="space-y-1">
                     <label className="text-[9px] font-black uppercase tracking-wider text-gray-400 block">Período de Tempo</label>
                     <select
                       value={areaFilterPeriod}
                       onChange={(e) => setAreaFilterPeriod(e.target.value as any)}
-                      className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-2.5 px-3 rounded-xl text-xs font-semibold text-brand-black dark:text-white outline-none cursor-pointer h-10"
+                      className={`w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-2.5 px-3 rounded-xl text-xs font-semibold text-brand-black dark:text-white outline-none cursor-pointer h-10 transition-all ${areaTheme.focusRing}`}
                     >
                       <option value="ALL">Todo o período</option>
                       <option value="7">Últimos 7 dias</option>
@@ -1758,8 +1953,9 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                       placeholder="Buscar por nome..."
                       value={areaFilterName}
                       onChange={(e) => setAreaFilterName(e.target.value)}
-                      className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-2.5 px-3 rounded-xl text-xs font-semibold text-brand-black dark:text-white outline-none h-10"
-                    />
+                      className={`w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-2.5 px-3 rounded-xl text-xs font-semibold text-brand-black dark:text-white outline-none h-10 transition-all ${areaTheme.focusRing}`}
+                    >
+                    </input>
                   </div>
 
                   {/* Filter: Turma */}
@@ -1768,7 +1964,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                     <select
                       value={areaFilterTurma}
                       onChange={(e) => setAreaFilterTurma(e.target.value)}
-                      className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-2.5 px-3 rounded-xl text-xs font-semibold text-brand-black dark:text-white outline-none cursor-pointer h-10"
+                      className={`w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-2.5 px-3 rounded-xl text-xs font-semibold text-brand-black dark:text-white outline-none cursor-pointer h-10 transition-all ${areaTheme.focusRing}`}
                     >
                       <option value="ALL">Todas as turmas</option>
                       {uniqueTurmas.map(t => (
@@ -1781,7 +1977,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                 {/* Three Indicators Layout */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                   {/* Indicator 1: Nota Média / Nível de Aproveitamento */}
-                  <div className="bg-white dark:bg-brand-darkSurface p-6 md:p-8 rounded-[2.5rem] border border-gray-100 dark:border-brand-darkBorder shadow-sm flex flex-col justify-between min-h-[300px]">
+                  <div className="bg-white dark:bg-brand-darkSurface p-6 md:p-8 rounded-[2.5rem] border border-gray-200 dark:border-brand-darkBorder shadow-sm flex flex-col justify-between min-h-[300px]">
                     <div>
                       <span className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Indicador 1</span>
                       <h5 className="font-black text-sm text-brand-black dark:text-white mt-1">
@@ -1812,7 +2008,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                   </div>
 
                   {/* Indicator 2: Uso Geral */}
-                  <div className="bg-white dark:bg-brand-darkSurface p-6 md:p-8 rounded-[2.5rem] border border-gray-100 dark:border-brand-darkBorder shadow-sm flex flex-col justify-between min-h-[300px] lg:col-span-2">
+                  <div className="bg-white dark:bg-brand-darkSurface p-6 md:p-8 rounded-[2.5rem] border border-gray-200 dark:border-brand-darkBorder shadow-sm flex flex-col justify-between min-h-[300px] lg:col-span-2">
                     <div>
                       <span className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Indicador 2</span>
                       <h5 className="font-black text-sm text-brand-black dark:text-white mt-1">Uso Geral (Atendimentos)</h5>
@@ -1844,7 +2040,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
 
                 {/* Performance by Competency (For Essay / REDACAO) */}
                 {selectedPerformanceArea === KnowledgeArea.REDACAO && (
-                  <div className="bg-white dark:bg-brand-darkSurface p-6 md:p-8 rounded-[2.5rem] border border-gray-100 dark:border-brand-darkBorder shadow-sm space-y-6">
+                  <div className="bg-white dark:bg-brand-darkSurface p-6 md:p-8 rounded-[2.5rem] border border-gray-200 dark:border-brand-darkBorder shadow-sm space-y-6">
                     <div>
                       <span className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Análise Detalhada</span>
                       <h4 className="font-black text-base text-brand-black dark:text-white mt-1">Desempenho Médio por Competência</h4>
@@ -1853,15 +2049,15 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                       {competencyAverages.map((c, idx) => (
-                        <div key={idx} className="p-5 bg-sky-500/5 rounded-2xl border border-sky-500/10 flex flex-col justify-between h-40">
+                        <div key={idx} className={`p-5 ${areaTheme.bg} rounded-2xl border ${areaTheme.border} flex flex-col justify-between h-40`}>
                           <div>
-                            <span className="text-[9px] font-black text-sky-600 dark:text-sky-400 uppercase tracking-widest">{c.name}</span>
+                            <span className={`text-[9px] font-black ${areaTheme.primary} uppercase tracking-widest`}>{c.name}</span>
                             <h5 className="font-bold text-xs text-brand-black dark:text-white mt-1 leading-snug">{c.desc}</h5>
                           </div>
                           <div className="mt-4 flex items-end justify-between">
                             <span className="text-2xl font-black text-brand-black dark:text-white">{c.nota} <span className="text-[10px] font-bold text-gray-400">/200</span></span>
                             <div className="w-12 bg-gray-100 dark:bg-brand-darkBg h-2 rounded-full overflow-hidden">
-                              <div className="bg-sky-500 h-full rounded-full" style={{ width: `${(c.nota / 200) * 100}%` }} />
+                              <div className="h-full rounded-full" style={{ width: `${(c.nota / 200) * 100}%`, backgroundColor: areaTheme.fill }} />
                             </div>
                           </div>
                         </div>
@@ -1882,7 +2078,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                               borderRadius: '16px'
                             }} 
                           />
-                          <Bar dataKey="nota" fill="#0EA5E9" name="Nota Média" radius={[0, 6, 6, 0]} barSize={20} />
+                          <Bar dataKey="nota" fill={areaTheme.fill} name="Nota Média" radius={[0, 6, 6, 0]} barSize={20} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
@@ -1890,14 +2086,14 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                 )}
 
                 {/* Activities Audit Feed Inside Specific Area */}
-                <div className="bg-white dark:bg-brand-darkSurface rounded-[2.5rem] border border-gray-100 dark:border-brand-darkBorder shadow-sm overflow-hidden">
-                  <div className="p-6 border-b border-gray-100 dark:border-brand-darkBorder/40">
+                <div className="bg-white dark:bg-brand-darkSurface rounded-[2.5rem] border border-gray-200 dark:border-brand-darkBorder shadow-sm overflow-hidden">
+                  <div className="p-6 border-b border-gray-200 dark:border-brand-darkBorder/40">
                     <h4 className="font-black text-sm text-brand-black dark:text-white uppercase tracking-wider">Histórico de Atividades Auditado</h4>
                     <p className="text-xs text-gray-400 font-semibold mt-0.5">Histórico específico de tutorias e atividades da área correspondentes aos filtros.</p>
                   </div>
 
                   {/* Audit Explanation block */}
-                  <div className={`p-5 ${areaTheme.bg} border-b border-gray-100 dark:border-brand-darkBorder/40`}>
+                  <div className={`p-5 ${areaTheme.bg} border-b border-gray-200 dark:border-brand-darkBorder/40`}>
                     <p className={`text-[10px] font-black ${areaTheme.primary} uppercase tracking-wider mb-1`}>Descrição de Cálculo de Aproveitamento</p>
                     <p className="text-xs text-gray-500 dark:text-gray-400 font-medium leading-relaxed">
                       {selectedPerformanceArea === KnowledgeArea.REDACAO 
@@ -1917,7 +2113,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                       Nenhuma atividade pedagógica encontrada nesta área com os filtros atuais.
                     </div>
                   ) : (
-                    <div className="divide-y divide-gray-100 dark:divide-brand-darkBorder/45 max-h-[500px] overflow-y-auto">
+                    <div className="divide-y divide-gray-200 dark:divide-brand-darkBorder/45 max-h-[500px] overflow-y-auto">
                       {filteredAreaHistory.map((item) => {
                         const student = studentMap.get(item.studentUid || item.userId || '');
                         return (
@@ -1963,7 +2159,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                                   TUTORIA
                                 </span>
                               )}
-                              <div className="p-1.5 bg-white dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder rounded-lg text-gray-400 group-hover:text-brand-primary group-hover:translate-x-0.5 transition-all shadow-sm">
+                              <div className="p-1.5 bg-white dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder rounded-lg text-gray-400 group-hover:text-brand-primary group-hover:translate-x-0.5 transition-all shadow-sm">
                                 <ChevronRight size={14} />
                               </div>
                             </div>
@@ -1977,8 +2173,8 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
             )}
 
             {/* Desempenho por Aluno Section */}
-            <div className="bg-white dark:bg-brand-darkSurface rounded-[2.5rem] border border-gray-100 dark:border-brand-darkBorder shadow-sm overflow-hidden mt-8">
-              <div className="p-6 border-b border-gray-100 dark:border-brand-darkBorder/40 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div className="bg-white dark:bg-brand-darkSurface rounded-[2.5rem] border border-gray-200 dark:border-brand-darkBorder shadow-sm overflow-hidden mt-8">
+              <div className="p-6 border-b border-gray-200 dark:border-brand-darkBorder/40 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
                   <h4 className="font-black text-sm text-brand-black dark:text-white uppercase tracking-wider">Desempenho por Aluno</h4>
                   <p className="text-xs text-gray-400 font-semibold mt-0.5">
@@ -1988,7 +2184,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-gray-400 bg-gray-50 dark:bg-brand-darkBg px-3 py-1.5 rounded-xl border border-gray-100 dark:border-brand-darkBorder">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-gray-400 bg-gray-50 dark:bg-brand-darkBg px-3 py-1.5 rounded-xl border border-gray-200 dark:border-brand-darkBorder">
                     {studentPerformanceList.length} {studentPerformanceList.length === 1 ? 'aluno' : 'alunos'}
                   </span>
                 </div>
@@ -2031,7 +2227,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                         </div>
 
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-black text-brand-black dark:text-white bg-gray-50 dark:bg-brand-darkBg px-3 py-1.5 rounded-xl border border-gray-100 dark:border-brand-darkBorder">
+                          <span className="text-xs font-black text-brand-black dark:text-white bg-gray-50 dark:bg-brand-darkBg px-3 py-1.5 rounded-xl border border-gray-200 dark:border-brand-darkBorder">
                             {item.displayString}
                           </span>
                         </div>
@@ -2040,6 +2236,262 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                   })}
                 </div>
               )}
+            </div>
+
+          </div>
+        )}
+
+        {activeSection === AdminSection.CONFIG && (
+          <div className="space-y-8 animate-fadeIn" id="configuracoes-gerais-view">
+            
+            {/* Header */}
+            <div>
+              <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-violet-600 dark:text-violet-400">
+                <Settings size={12} />
+                Configurações Gerais
+              </div>
+              <h3 className="text-xl md:text-2xl font-black text-brand-black dark:text-white mt-1 tracking-tight">
+                Configurações da Escola e do Administrador
+              </h3>
+              <p className="text-xs text-gray-400 font-semibold mt-0.5">
+                Gerencie o nome da instituição, nome do administrador e configure as turmas escolares.
+              </p>
+            </div>
+
+            {/* Profile settings card */}
+            <div className="bg-white dark:bg-brand-darkSurface p-6 md:p-8 rounded-[2.5rem] border border-gray-200 dark:border-brand-darkBorder shadow-sm space-y-6">
+              <h4 className="font-black text-sm text-brand-black dark:text-white uppercase tracking-wider flex items-center gap-2 border-b border-gray-200 dark:border-brand-darkBorder/40 pb-3">
+                <span>👤</span> Dados Cadastrais da Escola
+              </h4>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">Nome da Instituição (Escola)</label>
+                  <input
+                    type="text"
+                    value={editSchoolName}
+                    onChange={(e) => setEditSchoolName(e.target.value)}
+                    placeholder="Ex: Colégio Anglo"
+                    className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 px-4 rounded-xl text-xs font-semibold outline-none focus:border-brand-primary text-brand-black dark:text-white transition-all"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">Nome do Administrador (Diretor/Coordenador)</label>
+                  <input
+                    type="text"
+                    value={editAdminName}
+                    onChange={(e) => setEditAdminName(e.target.value)}
+                    placeholder="Ex: Prof. Carlos Silva"
+                    className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 px-4 rounded-xl text-xs font-semibold outline-none focus:border-brand-primary text-brand-black dark:text-white transition-all"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Classes (Turmas) settings card */}
+            <div className="bg-white dark:bg-brand-darkSurface p-6 md:p-8 rounded-[2.5rem] border border-gray-200 dark:border-brand-darkBorder shadow-sm space-y-6">
+              <div>
+                <h4 className="font-black text-sm text-brand-black dark:text-white uppercase tracking-wider flex items-center gap-2 pb-1">
+                  <span>🏫</span> Configuração das Turmas Escolares
+                </h4>
+                <p className="text-xs text-gray-400 font-semibold leading-relaxed">
+                  Defina as turmas que os alunos poderão escolher ao criarem suas contas com o código escolar.
+                </p>
+              </div>
+
+              {/* Segment Controls */}
+              <div className="flex bg-gray-100 dark:bg-brand-darkBg p-1.5 rounded-2xl border border-gray-200 dark:border-brand-darkBorder max-w-md">
+                <button
+                  type="button"
+                  onClick={() => setClassesModalMode('CHECKBOX')}
+                  className={`flex-1 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all cursor-pointer ${
+                    classesModalMode === 'CHECKBOX'
+                      ? 'bg-violet-600 text-white shadow-md scale-[1.02]'
+                      : 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white'
+                  }`}
+                >
+                  Padrão (Checkbox)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setClassesModalMode('MANUAL')}
+                  className={`flex-1 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all cursor-pointer ${
+                    classesModalMode === 'MANUAL'
+                      ? 'bg-violet-600 text-white shadow-md scale-[1.02]'
+                      : 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white'
+                  }`}
+                >
+                  Manual (Digitar)
+                </button>
+              </div>
+
+              {/* Content Switcher */}
+              {classesModalMode === 'CHECKBOX' ? (
+                <div className="space-y-4">
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Selecione as séries e adicione as divisões correspondentes (Ex: A, B, C):</p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {(Object.entries(selectedGrades) as [string, { checked: boolean; divisions: string[] }][]).map(([gradeName, info]) => (
+                      <div 
+                        key={gradeName}
+                        className={`p-4 rounded-2xl border transition-all flex flex-col gap-3 ${
+                          info.checked 
+                            ? 'border-violet-500/30 bg-violet-500/10 dark:bg-violet-500/5' 
+                            : 'border-gray-200 dark:border-brand-darkBorder bg-gray-50/50 dark:bg-brand-darkBg/20'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <label className="flex items-center gap-3 cursor-pointer shrink-0 select-none">
+                            <input
+                              type="checkbox"
+                              checked={info.checked}
+                              onChange={(e) => {
+                                const isChecked = e.target.checked;
+                                const divs = info.divisions && info.divisions.length > 0 ? info.divisions : ["", ""];
+                                setSelectedGrades({
+                                  ...selectedGrades,
+                                  [gradeName]: { ...info, checked: isChecked, divisions: divs }
+                                });
+                              }}
+                              className="w-4 h-4 rounded border-gray-300 text-violet-600 focus:ring-violet-500 cursor-pointer"
+                            />
+                            <span className="text-xs font-black text-brand-black dark:text-white">{gradeName}</span>
+                          </label>
+                        </div>
+
+                        {info.checked && (
+                          <div className="mt-1 pl-7 border-t border-violet-500/10 dark:border-violet-400/10 pt-3 space-y-2">
+                            <p className="text-[10px] font-semibold text-gray-500 dark:text-gray-400">
+                              Defina as turmas/divisões para esta série (ex: A, B, Integral, Tarde):
+                            </p>
+                            <div className="flex flex-wrap gap-2 items-center">
+                              {info.divisions.map((div, idx) => (
+                                <div key={idx} className="flex items-center gap-1 bg-white dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder rounded-lg p-1.5 shadow-sm max-w-[120px]">
+                                  <input
+                                    type="text"
+                                    value={div}
+                                    placeholder={`Turma ${idx + 1}`}
+                                    onChange={(e) => {
+                                      const newDivs = [...info.divisions];
+                                      newDivs[idx] = e.target.value;
+                                      setSelectedGrades({
+                                        ...selectedGrades,
+                                        [gradeName]: { ...info, divisions: newDivs }
+                                      });
+                                    }}
+                                    className="w-16 bg-transparent text-xs font-bold text-brand-black dark:text-white outline-none text-center"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const newDivs = info.divisions.filter((_, i) => i !== idx);
+                                      setSelectedGrades({
+                                        ...selectedGrades,
+                                        [gradeName]: { ...info, divisions: newDivs }
+                                      });
+                                    }}
+                                    className="text-gray-400 hover:text-red-500 transition-colors p-0.5 cursor-pointer"
+                                  >
+                                    <X size={12} />
+                                  </button>
+                                </div>
+                              ))}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedGrades({
+                                    ...selectedGrades,
+                                    [gradeName]: { ...info, divisions: [...info.divisions, ''] }
+                                  });
+                                }}
+                                className="p-2 border border-dashed border-gray-300 dark:border-brand-darkBorder rounded-lg text-gray-500 hover:text-brand-primary hover:border-brand-primary transition-colors flex items-center justify-center cursor-pointer"
+                                title="Adicionar mais uma turma"
+                              >
+                                <Plus size={12} />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="space-y-2 max-w-lg">
+                    <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">Escreva o nome da turma para adicionar:</label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={newManualClassInput}
+                        onChange={(e) => setNewManualClassInput(e.target.value)}
+                        placeholder="Ex: 3º Ano Ensino Médio - Alfa"
+                        className="flex-1 bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3 px-4 rounded-xl text-xs font-semibold outline-none focus:border-brand-primary text-brand-black dark:text-white"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && newManualClassInput.trim()) {
+                            setManualClasses([...manualClasses, newManualClassInput.trim()]);
+                            setNewManualClassInput('');
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (newManualClassInput.trim()) {
+                            setManualClasses([...manualClasses, newManualClassInput.trim()]);
+                            setNewManualClassInput('');
+                          }
+                        }}
+                        className="px-4 py-3 bg-brand-primary text-[var(--brand-primary-foreground,#FFFFFF)] font-black text-xs uppercase tracking-wider rounded-xl hover:bg-brand-primary/90 transition-all cursor-pointer"
+                      >
+                        Adicionar
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Turmas configuradas na modalidade manual:</p>
+                    {manualClasses.length === 0 ? (
+                      <div className="py-8 bg-gray-50 dark:bg-brand-darkBg/50 border border-dashed border-gray-200 dark:border-brand-darkBorder rounded-2xl text-center text-xs text-gray-400 font-semibold max-w-lg">
+                        Nenhuma turma adicionada manualmente ainda. Digite acima.
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap gap-2 max-h-[25vh] overflow-y-auto pr-1">
+                        {manualClasses.map((className, idx) => (
+                          <div 
+                            key={idx}
+                            className="flex items-center gap-1.5 bg-violet-500/10 text-violet-700 dark:text-violet-400 py-1.5 px-3 rounded-lg text-xs font-black uppercase tracking-wide border border-violet-500/10 animate-fadeIn"
+                          >
+                            <span>{className}</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setManualClasses(manualClasses.filter((_, i) => i !== idx));
+                              }}
+                              className="text-violet-700 dark:text-violet-400 hover:text-red-500 transition-colors"
+                            >
+                              <X size={14} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Action Bottom Bar */}
+            <div className="flex justify-end pt-4 border-t border-gray-200 dark:border-brand-darkBorder/40">
+              <button
+                type="button"
+                onClick={handleSaveConfig}
+                disabled={isSavingConfig}
+                className="py-3.5 px-8 bg-brand-primary hover:bg-brand-primary/95 text-[var(--brand-primary-foreground,#FFFFFF)] rounded-2xl font-black text-xs uppercase tracking-widest cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-50 transition-all shadow-lg shadow-purple-500/10 hover:shadow-purple-500/20"
+              >
+                {isSavingConfig ? <Loader2 size={14} className="animate-spin" /> : null}
+                Salvar Todas as Configurações
+              </button>
             </div>
 
           </div>
@@ -2057,10 +2509,10 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
           />
           
           {/* Slide panel */}
-          <div className="relative bg-white dark:bg-brand-darkSurface w-full max-w-2xl h-full shadow-2xl flex flex-col p-8 border-l border-gray-100 dark:border-brand-darkBorder overflow-y-auto animate-slideLeft">
+          <div className="relative bg-white dark:bg-brand-darkSurface w-full max-w-2xl h-full shadow-2xl flex flex-col p-8 border-l border-gray-200 dark:border-brand-darkBorder overflow-y-auto animate-slideLeft">
             
             {/* Header */}
-            <div className="flex items-center justify-between pb-6 border-b border-gray-100 dark:border-brand-darkBorder/40">
+            <div className="flex items-center justify-between pb-6 border-b border-gray-200 dark:border-brand-darkBorder/40">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-2xl bg-brand-primary/15 text-brand-primary flex items-center justify-center font-black text-lg">
                   {selectedStudent.name.charAt(0)}
@@ -2079,7 +2531,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
             </div>
 
             {/* Student metadata list */}
-            <div className="grid grid-cols-2 gap-4 py-6 border-b border-gray-100 dark:border-brand-darkBorder/40">
+            <div className="grid grid-cols-2 gap-4 py-6 border-b border-gray-200 dark:border-brand-darkBorder/40">
               <div className="flex items-center gap-2 text-xs font-semibold text-gray-500 dark:text-gray-400">
                 <Phone size={14} className="text-brand-primary shrink-0" />
                 <span>Telefone: {selectedStudent.phone || 'Não cadastrado'}</span>
@@ -2133,7 +2585,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                                   setModalView('SUBJECTS');
                                 }
                               }}
-                              className="w-full text-left p-4 bg-gray-50 dark:bg-brand-darkBg hover:bg-violet-500/5 border border-gray-100 dark:border-brand-darkBorder/60 hover:border-violet-500/30 rounded-2xl flex items-center justify-between gap-4 transition-all cursor-pointer group shadow-sm"
+                              className="w-full text-left p-4 bg-gray-50 dark:bg-brand-darkBg hover:bg-violet-500/5 border border-gray-200 dark:border-brand-darkBorder/60 hover:border-violet-500/30 rounded-2xl flex items-center justify-between gap-4 transition-all cursor-pointer group shadow-sm"
                             >
                               <div className="flex items-center gap-3">
                                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${area.color} shrink-0 p-1 bg-white dark:bg-brand-darkBg`}>
@@ -2149,7 +2601,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                                   </p>
                                 </div>
                               </div>
-                              <div className="p-1.5 bg-white dark:bg-brand-darkSurface rounded-lg text-gray-400 group-hover:text-brand-primary border border-gray-100 dark:border-brand-darkBorder group-hover:translate-x-0.5 transition-all shadow-sm">
+                              <div className="p-1.5 bg-white dark:bg-brand-darkSurface rounded-lg text-gray-400 group-hover:text-brand-primary border border-gray-200 dark:border-brand-darkBorder group-hover:translate-x-0.5 transition-all shadow-sm">
                                 <ChevronRight size={14} />
                               </div>
                             </button>
@@ -2174,7 +2626,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                         <div className="space-y-3">
                           <p className="text-xs text-gray-400 font-bold">Matérias com tutorias ativas nesta área:</p>
                           {getSubjectsForArea(modalSelectedArea).length === 0 ? (
-                            <p className="text-xs text-gray-400 py-6 font-semibold text-center bg-gray-50 dark:bg-brand-darkBg rounded-2xl border border-gray-100 dark:border-brand-darkBorder/60">
+                            <p className="text-xs text-gray-400 py-6 font-semibold text-center bg-gray-50 dark:bg-brand-darkBg rounded-2xl border border-gray-200 dark:border-brand-darkBorder/60">
                               Nenhuma tutoria cadastrada nesta área do conhecimento.
                             </p>
                           ) : (
@@ -2185,7 +2637,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                                   setModalSelectedSubject(subj.name);
                                   setModalView('ITEMS');
                                 }}
-                                className="w-full text-left p-4 bg-gray-50 dark:bg-brand-darkBg hover:bg-violet-500/5 border border-gray-100 dark:border-brand-darkBorder/60 hover:border-violet-500/30 rounded-2xl flex items-center justify-between gap-4 transition-all cursor-pointer group shadow-sm"
+                                className="w-full text-left p-4 bg-gray-50 dark:bg-brand-darkBg hover:bg-violet-500/5 border border-gray-200 dark:border-brand-darkBorder/60 hover:border-violet-500/30 rounded-2xl flex items-center justify-between gap-4 transition-all cursor-pointer group shadow-sm"
                               >
                                 <div>
                                   <h5 className="text-sm font-black text-brand-black dark:text-white leading-tight">{subj.name}</h5>
@@ -2193,7 +2645,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                                     {subj.count} {subj.count === 1 ? 'atendimento' : 'atendimentos'} de tutoria
                                   </p>
                                 </div>
-                                <div className="p-1.5 bg-white dark:bg-brand-darkSurface rounded-lg text-gray-400 group-hover:text-brand-primary border border-gray-100 dark:border-brand-darkBorder group-hover:translate-x-0.5 transition-all shadow-sm">
+                                <div className="p-1.5 bg-white dark:bg-brand-darkSurface rounded-lg text-gray-400 group-hover:text-brand-primary border border-gray-200 dark:border-brand-darkBorder group-hover:translate-x-0.5 transition-all shadow-sm">
                                   <ChevronRight size={14} />
                                 </div>
                               </button>
@@ -2230,14 +2682,14 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                           </p>
                           
                           {getItemsForSubject(modalSelectedArea, modalSelectedSubject).length === 0 ? (
-                            <p className="text-xs text-gray-400 py-6 font-semibold text-center bg-gray-50 dark:bg-brand-darkBg rounded-2xl border border-gray-100 dark:border-brand-darkBorder/60">
+                            <p className="text-xs text-gray-400 py-6 font-semibold text-center bg-gray-50 dark:bg-brand-darkBg rounded-2xl border border-gray-200 dark:border-brand-darkBorder/60">
                               Nenhum registro encontrado.
                             </p>
                           ) : (
                             getItemsForSubject(modalSelectedArea, modalSelectedSubject).map((item) => (
                               <div 
                                 key={item.id} 
-                                className="p-4 bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder/60 hover:border-violet-500/30 hover:bg-violet-500/5 rounded-2xl flex items-center justify-between gap-4 transition-all cursor-pointer group shadow-sm"
+                                className="p-4 bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder/60 hover:border-violet-500/30 hover:bg-violet-500/5 rounded-2xl flex items-center justify-between gap-4 transition-all cursor-pointer group shadow-sm"
                                 onClick={() => setSelectedHistoryItem(item)}
                               >
                                 <div className="min-w-0 flex-1">
@@ -2260,12 +2712,12 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                                       <p className="text-sm font-black text-brand-black dark:text-white">{item.score || 0} pts</p>
                                       <p className="text-[9px] text-gray-400 font-bold uppercase leading-none mt-0.5">Nota</p>
                                     </div>
-                                    <div className="p-1 bg-white dark:bg-brand-darkSurface rounded text-gray-400 group-hover:text-brand-primary border border-gray-100 dark:border-brand-darkBorder shadow-sm">
+                                    <div className="p-1 bg-white dark:bg-brand-darkSurface rounded text-gray-400 group-hover:text-brand-primary border border-gray-200 dark:border-brand-darkBorder shadow-sm">
                                       <ChevronRight size={14} />
                                     </div>
                                   </div>
                                 ) : (
-                                  <div className="p-1 bg-white dark:bg-brand-darkSurface rounded text-gray-400 group-hover:text-brand-primary border border-gray-100 dark:border-brand-darkBorder shadow-sm">
+                                  <div className="p-1 bg-white dark:bg-brand-darkSurface rounded text-gray-400 group-hover:text-brand-primary border border-gray-200 dark:border-brand-darkBorder shadow-sm">
                                     <ChevronRight size={14} />
                                   </div>
                                 )}
@@ -2282,7 +2734,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
             </div>
 
             {/* Exclude user footer */}
-            <div className="pt-6 border-t border-gray-100 dark:border-brand-darkBorder/40">
+            <div className="pt-6 border-t border-gray-200 dark:border-brand-darkBorder/40">
               <button
                 onClick={() => setStudentToDelete(selectedStudent)}
                 className="w-full py-4 bg-red-500/10 hover:bg-red-500/20 text-red-500 font-black rounded-2xl flex items-center justify-center gap-2 cursor-pointer transition-all border border-red-500/10 text-sm uppercase tracking-wider"
@@ -2300,192 +2752,199 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
       {selectedHistoryItem && (
         <div className="fixed inset-0 z-[250] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-brand-black/80 backdrop-blur-md" onClick={() => setSelectedHistoryItem(null)} />
-          <div className="relative bg-white dark:bg-brand-darkSurface w-full max-w-3xl rounded-[2.5rem] shadow-2xl p-8 border border-gray-100 dark:border-brand-darkBorder max-h-[90vh] overflow-y-auto animate-slideUp">
+          <div className="relative bg-white dark:bg-brand-darkSurface w-full max-w-3xl rounded-[2.5rem] shadow-2xl p-8 border border-gray-200 dark:border-brand-darkBorder max-h-[90vh] overflow-y-auto animate-slideUp">
             
-            <button 
-              onClick={() => setSelectedHistoryItem(null)}
-              className="absolute top-6 right-6 p-2 text-gray-400 hover:text-brand-primary transition-colors cursor-pointer"
-            >
-              <X size={22} />
-            </button>
+            {(() => {
+              const itemTheme = getItemTheme(selectedHistoryItem.area);
+              return (
+                <>
+                  <button 
+                    onClick={() => setSelectedHistoryItem(null)}
+                    className={`absolute top-6 right-6 p-2 text-gray-400 hover:${itemTheme.primary} transition-colors cursor-pointer`}
+                  >
+                    <X size={22} />
+                  </button>
 
-            {/* Header */}
-            <div className="mb-6 pb-4 border-b border-gray-100 dark:border-brand-darkBorder/40">
-              <span className="text-[10px] font-black uppercase tracking-widest text-brand-primary">
-                Visualização Pedagógica Administrativa
-              </span>
-              <h3 className="text-xl font-black text-brand-black dark:text-white mt-1">
-                {selectedHistoryItem.topic || selectedHistoryItem.subject}
-              </h3>
-              <p className="text-xs text-gray-400 font-bold mt-1">
-                Matéria: {selectedHistoryItem.subject} | Data: {new Date(selectedHistoryItem.date).toLocaleDateString('pt-BR')}
-              </p>
-            </div>
-
-            {/* Body */}
-            {selectedHistoryItem.area === KnowledgeArea.REDACAO && selectedHistoryItem.correction ? (
-              <div className="space-y-6">
-                
-                {/* Score badge */}
-                <div className="flex items-center gap-4 bg-purple-500/5 border border-purple-500/15 p-6 rounded-3xl">
-                  <div className="w-16 h-16 rounded-2xl bg-purple-500 text-white flex flex-col items-center justify-center shrink-0">
-                    <span className="text-xl font-black">{selectedHistoryItem.score}</span>
-                    <span className="text-[8px] font-black uppercase">Nota</span>
-                  </div>
-                  <div>
-                    <h4 className="font-black text-sm text-brand-black dark:text-white">Resumo Crítico da Correção</h4>
-                    <p className="text-xs text-gray-400 font-semibold mt-0.5 leading-relaxed">
-                      {selectedHistoryItem.correction.feedback?.summary || 'Nenhum sumário disponível.'}
+                  {/* Header */}
+                  <div className="mb-6 pb-4 border-b border-gray-200 dark:border-brand-darkBorder/40">
+                    <span className={`text-[10px] font-black uppercase tracking-widest ${itemTheme.primary}`}>
+                      Visualização Pedagógica Administrativa
+                    </span>
+                    <h3 className="text-xl font-black text-brand-black dark:text-white mt-1">
+                      {selectedHistoryItem.topic || selectedHistoryItem.subject}
+                    </h3>
+                    <p className="text-xs text-gray-400 font-bold mt-1">
+                      Matéria: {selectedHistoryItem.subject} | Data: {new Date(selectedHistoryItem.date).toLocaleDateString('pt-BR')}
                     </p>
                   </div>
-                </div>
 
-                {/* Submissions text - Compact & Collapsible */}
-                <div className="space-y-1.5 bg-gray-50 dark:bg-brand-darkBg p-5 rounded-2xl border border-gray-100 dark:border-brand-darkBorder/60">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-400 block mb-1">Texto Submetido pelo Aluno</label>
-                  <div className="text-xs font-semibold leading-relaxed whitespace-pre-wrap text-brand-black dark:text-gray-200">
-                    {(() => {
-                      const text = selectedHistoryItem.originalSubmission?.content || selectedHistoryItem.correction.originalEssay || 'Texto indisponível.';
-                      const isLong = text.length > 300;
-                      return (
-                        <>
-                          <p>{isLong && !essayTextExpanded ? `${text.slice(0, 300)}...` : text}</p>
-                          {isLong && (
-                            <button 
-                              onClick={() => setEssayTextExpanded(!essayTextExpanded)} 
-                              className="text-xs font-black text-violet-600 dark:text-violet-400 hover:underline mt-3 flex items-center gap-1 cursor-pointer"
-                            >
-                              {essayTextExpanded ? 'Ver Menos (Recolher texto)' : 'Ler Texto Completo'}
-                            </button>
-                          )}
-                        </>
-                      );
-                    })()}
-                  </div>
-                </div>
-
-                {/* AI Feedback Switcher & Content */}
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between border-b border-gray-100 dark:border-brand-darkBorder/40 pb-2">
-                    <h4 className="font-black text-xs uppercase tracking-wider text-gray-400">Análise da Inteligência Artificial</h4>
-                    <button 
-                      onClick={() => setShowFullEssayFeedback(!showFullEssayFeedback)}
-                      className="px-3 py-1.5 bg-violet-500/10 hover:bg-violet-500/20 text-violet-600 dark:text-violet-400 font-bold text-xs rounded-xl border border-violet-500/10 transition-all cursor-pointer"
-                    >
-                      {showFullEssayFeedback ? 'Ver Feedback Sintético (Compacto)' : 'Ver Analítico (Feedback Completo)'}
-                    </button>
-                  </div>
-
-                  {showFullEssayFeedback ? (
-                    <div className="space-y-4 animate-fadeIn">
+                  {/* Body */}
+                  {selectedHistoryItem.area === KnowledgeArea.REDACAO && selectedHistoryItem.correction ? (
+                    <div className="space-y-6">
                       
-                      {/* Competencies details */}
-                      <div className="bg-violet-500/5 border border-violet-500/10 p-5 rounded-2xl">
-                        <h5 className="font-black text-xs text-violet-600 dark:text-violet-400 uppercase tracking-wide mb-3">Detalhamento por Competências do ENEM</h5>
-                        <div className="space-y-3">
-                          {[
-                            { name: 'Competência I', score: selectedHistoryItem.correction.feedback?.competencia1 || 160, desc: 'Domínio da norma culta da língua escrita.' },
-                            { name: 'Competência II', score: selectedHistoryItem.correction.feedback?.competencia2 || 160, desc: 'Compreensão do tema e aplicação das áreas do conhecimento.' },
-                            { name: 'Competência III', score: selectedHistoryItem.correction.feedback?.competencia3 || 140, desc: 'Seleção, relação, organização e interpretação de informações.' },
-                            { name: 'Competência IV', score: selectedHistoryItem.correction.feedback?.competencia4 || 160, desc: 'Demonstração de conhecimento dos mecanismos linguísticos.' },
-                            { name: 'Competência V', score: selectedHistoryItem.correction.feedback?.competencia5 || 160, desc: 'Elaboração de proposta de intervenção para o problema abordado.' }
-                          ].map((comp, idx) => (
-                            <div key={idx} className="flex justify-between items-start gap-4 border-b border-gray-100 dark:border-brand-darkBorder/35 pb-2 last:border-none last:pb-0">
-                              <div className="min-w-0">
-                                <p className="text-xs font-black text-brand-black dark:text-white">{comp.name}</p>
-                                <p className="text-[10px] text-gray-400 font-semibold mt-0.5 leading-tight">{comp.desc}</p>
-                              </div>
-                              <span className="text-xs font-black text-violet-600 dark:text-violet-400 bg-violet-500/10 dark:bg-violet-500/5 px-2.5 py-1 rounded-lg shrink-0">
-                                {comp.score} / 200
-                              </span>
-                            </div>
-                          ))}
+                      {/* Score badge */}
+                      <div className={`flex items-center gap-4 ${itemTheme.bg} border ${itemTheme.border} p-6 rounded-3xl`}>
+                        <div className={`w-16 h-16 rounded-2xl ${itemTheme.brand} text-white flex flex-col items-center justify-center shrink-0`}>
+                          <span className="text-xl font-black">{selectedHistoryItem.score}</span>
+                          <span className="text-[8px] font-black uppercase">Nota</span>
+                        </div>
+                        <div>
+                          <h4 className="font-black text-sm text-brand-black dark:text-white">Resumo Crítico da Correção</h4>
+                          <p className="text-xs text-gray-400 font-semibold mt-0.5 leading-relaxed">
+                            {selectedHistoryItem.correction.feedback?.summary || 'Nenhum sumário disponível.'}
+                          </p>
                         </div>
                       </div>
 
-                      {/* Attention and Improvements */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="bg-red-550/5 border border-red-500/10 p-5 rounded-2xl">
-                          <h5 className="font-black text-xs text-red-500 uppercase tracking-wide mb-2">Pontos de Atenção</h5>
-                          <ul className="list-disc pl-4 text-xs font-semibold text-gray-500 dark:text-gray-400 space-y-1.5">
-                            {selectedHistoryItem.correction.feedback?.attention?.map((att, i) => <li key={i}>{att}</li>) || <li>Nenhum ponto crítico anotado.</li>}
-                          </ul>
-                        </div>
-                        <div className="bg-emerald-550/5 border border-emerald-500/10 p-5 rounded-2xl">
-                          <h5 className="font-black text-xs text-emerald-500 uppercase tracking-wide mb-2">Oportunidades de Melhoria</h5>
-                          <ul className="list-disc pl-4 text-xs font-semibold text-gray-500 dark:text-gray-400 space-y-1.5">
-                            {selectedHistoryItem.correction.feedback?.improvements?.map((imp, i) => <li key={i}>{imp}</li>) || <li>Nenhuma recomendação adicional anotada.</li>}
-                          </ul>
+                      {/* Submissions text - Compact & Collapsible */}
+                      <div className="space-y-1.5 bg-gray-50 dark:bg-brand-darkBg p-5 rounded-2xl border border-gray-200 dark:border-brand-darkBorder/60">
+                        <label className="text-[10px] font-black uppercase tracking-wider text-gray-400 block mb-1">Texto Submetido pelo Aluno</label>
+                        <div className="text-xs font-semibold leading-relaxed whitespace-pre-wrap text-brand-black dark:text-gray-200">
+                          {(() => {
+                            const text = selectedHistoryItem.originalSubmission?.content || selectedHistoryItem.correction.originalEssay || 'Texto indisponível.';
+                            const isLong = text.length > 300;
+                            return (
+                              <>
+                                <p>{isLong && !essayTextExpanded ? `${text.slice(0, 300)}...` : text}</p>
+                                {isLong && (
+                                  <button 
+                                    onClick={() => setEssayTextExpanded(!essayTextExpanded)} 
+                                    className={`text-xs font-black ${itemTheme.primary} hover:underline mt-3 flex items-center gap-1 cursor-pointer`}
+                                  >
+                                    {essayTextExpanded ? 'Ver Menos (Recolher texto)' : 'Ler Texto Completo'}
+                                  </button>
+                                )}
+                              </>
+                            );
+                          })()}
                         </div>
                       </div>
+
+                      {/* AI Feedback Switcher & Content */}
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between border-b border-gray-200 dark:border-brand-darkBorder/40 pb-2">
+                          <h4 className="font-black text-xs uppercase tracking-wider text-gray-400">Análise da Inteligência Artificial</h4>
+                          <button 
+                            onClick={() => setShowFullEssayFeedback(!showFullEssayFeedback)}
+                            className={`px-3 py-1.5 ${itemTheme.bg} hover:bg-opacity-20 ${itemTheme.primary} font-bold text-xs rounded-xl border ${itemTheme.border} transition-all cursor-pointer`}
+                          >
+                            {showFullEssayFeedback ? 'Ver Feedback Sintético (Compacto)' : 'Ver Analítico (Feedback Completo)'}
+                          </button>
+                        </div>
+
+                        {showFullEssayFeedback ? (
+                          <div className="space-y-4 animate-fadeIn">
+                            
+                            {/* Competencies details */}
+                            <div className={`${itemTheme.bg} border ${itemTheme.border} p-5 rounded-2xl`}>
+                              <h5 className={`font-black text-xs ${itemTheme.primary} uppercase tracking-wide mb-3`}>Detalhamento por Competências do ENEM</h5>
+                              <div className="space-y-3">
+                                {[
+                                  { name: 'Competência I', score: selectedHistoryItem.correction.feedback?.competencia1 || 160, desc: 'Domínio da norma culta da língua escrita.' },
+                                  { name: 'Competência II', score: selectedHistoryItem.correction.feedback?.competencia2 || 160, desc: 'Compreensão do tema e aplicação das áreas do conhecimento.' },
+                                  { name: 'Competência III', score: selectedHistoryItem.correction.feedback?.competencia3 || 140, desc: 'Seleção, relação, organização e interpretação de informações.' },
+                                  { name: 'Competência IV', score: selectedHistoryItem.correction.feedback?.competencia4 || 160, desc: 'Demonstração de conhecimento dos mecanismos linguísticos.' },
+                                  { name: 'Competência V', score: selectedHistoryItem.correction.feedback?.competencia5 || 160, desc: 'Elaboração de proposta de intervenção para o problema abordado.' }
+                                ].map((comp, idx) => (
+                                  <div key={idx} className="flex justify-between items-start gap-4 border-b border-gray-200 dark:border-brand-darkBorder/35 pb-2 last:border-none last:pb-0">
+                                    <div className="min-w-0">
+                                      <p className="text-xs font-black text-brand-black dark:text-white">{comp.name}</p>
+                                      <p className="text-[10px] text-gray-400 font-semibold mt-0.5 leading-tight">{comp.desc}</p>
+                                    </div>
+                                    <span className={`text-xs font-black ${itemTheme.primary} ${itemTheme.bg} px-2.5 py-1 rounded-lg shrink-0`}>
+                                      {comp.score} / 200
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Attention and Improvements */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div className="bg-red-550/5 border border-red-500/10 p-5 rounded-2xl">
+                                <h5 className="font-black text-xs text-red-500 uppercase tracking-wide mb-2">Pontos de Atenção</h5>
+                                <ul className="list-disc pl-4 text-xs font-semibold text-gray-500 dark:text-gray-400 space-y-1.5">
+                                  {selectedHistoryItem.correction.feedback?.attention?.map((att, i) => <li key={i}>{att}</li>) || <li>Nenhum ponto crítico anotado.</li>}
+                                </ul>
+                              </div>
+                              <div className="bg-emerald-550/5 border border-emerald-500/10 p-5 rounded-2xl">
+                                <h5 className="font-black text-xs text-emerald-500 uppercase tracking-wide mb-2">Oportunidades de Melhoria</h5>
+                                <ul className="list-disc pl-4 text-xs font-semibold text-gray-500 dark:text-gray-400 space-y-1.5">
+                                  {selectedHistoryItem.correction.feedback?.improvements?.map((imp, i) => <li key={i}>{imp}</li>) || <li>Nenhuma recomendação adicional anotada.</li>}
+                                </ul>
+                              </div>
+                            </div>
+
+                          </div>
+                        ) : (
+                          <div className="p-4 bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder/40 rounded-2xl text-xs font-semibold text-gray-400 text-center animate-fadeIn">
+                            O feedback analítico detalhado está oculto. Clique no botão acima para revelar as competências e oportunidades de melhoria.
+                          </div>
+                        )}
+                      </div>
+
+                    </div>
+                  ) : selectedHistoryItem.tutoring ? (
+                    <div className="space-y-6">
+                      
+                      {/* Check if full conversational thread is available */}
+                      {selectedHistoryItem.chatMessages && selectedHistoryItem.chatMessages.length > 0 ? (
+                        <div className="space-y-4 max-h-[50vh] overflow-y-auto pr-1">
+                          <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider border-b border-gray-200 dark:border-brand-darkBorder/40 pb-2">
+                            Histórico Completo da Conversa (Chat)
+                          </p>
+                          {selectedHistoryItem.chatMessages.map((msg, index) => {
+                            const isUser = msg.sender === 'user';
+                            return (
+                              <div key={msg.id || index} className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
+                                <div className="flex items-center gap-1.5 mb-1 text-[9px] font-black text-gray-400 uppercase tracking-wider">
+                                  <span>{isUser ? 'Estudante' : 'Tutor Inteligente'}</span>
+                                </div>
+                                <div className={`p-4 rounded-2xl text-xs max-w-[85%] leading-relaxed ${
+                                  isUser 
+                                    ? `${itemTheme.bg} text-brand-black dark:text-gray-150 border ${itemTheme.border} rounded-tr-none` 
+                                    : 'bg-emerald-500/15 text-brand-black dark:text-gray-150 border border-emerald-500/10 rounded-tl-none font-medium'
+                                }`}>
+                                  <p className="whitespace-pre-wrap">{msg.text}</p>
+                                  {msg.keyPoints && msg.keyPoints.length > 0 && (
+                                    <div className="mt-2 pt-2 border-t border-emerald-500/10 space-y-1">
+                                      <span className="text-[9px] font-black uppercase text-emerald-600 dark:text-emerald-400">Pontos Chave:</span>
+                                      <ul className="list-disc pl-4 text-[10px] text-gray-500 dark:text-gray-400 space-y-0.5">
+                                        {msg.keyPoints.map((kp, kIndex) => <li key={kIndex}>{kp}</li>)}
+                                      </ul>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        /* Fallback to original layout for legacy history item */
+                        <div className="space-y-6 animate-fadeIn">
+                          <div className="space-y-1.5">
+                            <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">Pergunta do Aluno</label>
+                            <div className="p-4 bg-gray-50 dark:bg-brand-darkBg rounded-2xl text-xs font-bold border border-gray-200 dark:border-brand-darkBorder whitespace-pre-wrap">
+                              {selectedHistoryItem.originalSubmission?.content || 'Pergunta não capturada.'}
+                            </div>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">Resposta Didática Gerada</label>
+                            <div className="p-5 bg-emerald-500/10 dark:bg-emerald-500/5 rounded-2xl text-xs font-semibold leading-relaxed border border-emerald-500/10 max-h-80 overflow-y-auto whitespace-pre-wrap">
+                              {selectedHistoryItem.tutoring.explanation}
+                            </div>
+                          </div>
+                        </div>
+                      )}
 
                     </div>
                   ) : (
-                    <div className="p-4 bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder/40 rounded-2xl text-xs font-semibold text-gray-400 text-center animate-fadeIn">
-                      O feedback analítico detalhado está oculto. Clique no botão acima para revelar as competências e oportunidades de melhoria.
-                    </div>
+                    <p className="text-xs text-gray-400">Nenhum detalhe adicional estruturado para esta atividade.</p>
                   )}
-                </div>
-
-              </div>
-            ) : selectedHistoryItem.tutoring ? (
-              <div className="space-y-6">
-                
-                {/* Check if full conversational thread is available */}
-                {selectedHistoryItem.chatMessages && selectedHistoryItem.chatMessages.length > 0 ? (
-                  <div className="space-y-4 max-h-[50vh] overflow-y-auto pr-1">
-                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider border-b border-gray-100 dark:border-brand-darkBorder/40 pb-2">
-                      Histórico Completo da Conversa (Chat)
-                    </p>
-                    {selectedHistoryItem.chatMessages.map((msg, index) => {
-                      const isUser = msg.sender === 'user';
-                      return (
-                        <div key={msg.id || index} className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
-                          <div className="flex items-center gap-1.5 mb-1 text-[9px] font-black text-gray-400 uppercase tracking-wider">
-                            <span>{isUser ? 'Estudante' : 'Tutor Inteligente'}</span>
-                          </div>
-                          <div className={`p-4 rounded-2xl text-xs max-w-[85%] leading-relaxed ${
-                            isUser 
-                              ? 'bg-violet-500/15 text-brand-black dark:text-gray-150 border border-violet-500/10 rounded-tr-none' 
-                              : 'bg-emerald-500/15 text-brand-black dark:text-gray-150 border border-emerald-500/10 rounded-tl-none font-medium'
-                          }`}>
-                            <p className="whitespace-pre-wrap">{msg.text}</p>
-                            {msg.keyPoints && msg.keyPoints.length > 0 && (
-                              <div className="mt-2 pt-2 border-t border-emerald-500/10 space-y-1">
-                                <span className="text-[9px] font-black uppercase text-emerald-600 dark:text-emerald-400">Pontos Chave:</span>
-                                <ul className="list-disc pl-4 text-[10px] text-gray-500 dark:text-gray-400 space-y-0.5">
-                                  {msg.keyPoints.map((kp, kIndex) => <li key={kIndex}>{kp}</li>)}
-                                </ul>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  /* Fallback to original layout for legacy history item */
-                  <div className="space-y-6 animate-fadeIn">
-                    <div className="space-y-1.5">
-                      <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">Pergunta do Aluno</label>
-                      <div className="p-4 bg-gray-50 dark:bg-brand-darkBg rounded-2xl text-xs font-bold border border-gray-100 dark:border-brand-darkBorder whitespace-pre-wrap">
-                        {selectedHistoryItem.originalSubmission?.content || 'Pergunta não capturada.'}
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">Resposta Didática Gerada</label>
-                      <div className="p-5 bg-emerald-500/10 dark:bg-emerald-500/5 rounded-2xl text-xs font-semibold leading-relaxed border border-emerald-500/10 max-h-80 overflow-y-auto whitespace-pre-wrap">
-                        {selectedHistoryItem.tutoring.explanation}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-              </div>
-            ) : (
-              <p className="text-xs text-gray-400">Nenhum detalhe adicional estruturado para esta atividade.</p>
-            )}
+                </>
+              );
+            })()}
 
           </div>
         </div>
@@ -2495,7 +2954,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
       {showClassesModal && (
         <div className="fixed inset-0 z-[400] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-brand-black/85 backdrop-blur-md" onClick={() => setShowClassesModal(false)} />
-          <div className="relative bg-white dark:bg-brand-darkSurface w-full max-w-2xl rounded-[2.5rem] shadow-2xl p-8 border border-gray-100 dark:border-brand-darkBorder max-h-[90vh] overflow-y-auto animate-slideUp space-y-6">
+          <div className="relative bg-white dark:bg-brand-darkSurface w-full max-w-2xl rounded-[2.5rem] shadow-2xl p-8 border border-gray-200 dark:border-brand-darkBorder max-h-[90vh] overflow-y-auto animate-slideUp space-y-6">
             
             <button 
               onClick={() => setShowClassesModal(false)}
@@ -2505,7 +2964,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
             </button>
 
             {/* Header */}
-            <div className="border-b border-gray-100 dark:border-brand-darkBorder/40 pb-4">
+            <div className="border-b border-gray-200 dark:border-brand-darkBorder/40 pb-4">
               <span className="text-[10px] font-black uppercase tracking-widest text-brand-primary">Configurações do Painel Escolar</span>
               <h3 className="text-xl font-black text-brand-black dark:text-white mt-1">Configurar Turmas da Escola</h3>
               <p className="text-xs text-gray-400 font-semibold mt-1">Organize as divisões de séries para segmentar os relatórios acadêmicos.</p>
@@ -2522,14 +2981,14 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
             </div>
 
             {/* Segment Controls */}
-            <div className="flex bg-gray-50 dark:bg-brand-darkBg p-1.5 rounded-2xl border border-gray-100 dark:border-brand-darkBorder">
+            <div className="flex bg-gray-100 dark:bg-brand-darkBg p-1.5 rounded-2xl border border-gray-200 dark:border-brand-darkBorder">
               <button
                 type="button"
                 onClick={() => setClassesModalMode('CHECKBOX')}
                 className={`flex-1 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all cursor-pointer ${
                   classesModalMode === 'CHECKBOX'
-                    ? 'bg-white dark:bg-brand-darkSurface text-brand-black dark:text-white shadow-sm'
-                    : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+                    ? 'bg-violet-600 text-white shadow-md scale-[1.02]'
+                    : 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white'
                 }`}
               >
                 Padrão (Checkbox + Séries)
@@ -2539,8 +2998,8 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                 onClick={() => setClassesModalMode('MANUAL')}
                 className={`flex-1 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all cursor-pointer ${
                   classesModalMode === 'MANUAL'
-                    ? 'bg-white dark:bg-brand-darkSurface text-brand-black dark:text-white shadow-sm'
-                    : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+                    ? 'bg-violet-600 text-white shadow-md scale-[1.02]'
+                    : 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white'
                 }`}
               >
                 Manual (Digitar Nomes)
@@ -2551,44 +3010,87 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
             {classesModalMode === 'CHECKBOX' ? (
               <div className="space-y-4">
                 <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Marque as séries e adicione suas divisões (Ex: A, B, C):</p>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[30vh] overflow-y-auto pr-1">
-                  {(Object.entries(selectedGrades) as [string, { checked: boolean; divisions: string }][]).map(([gradeName, info]) => (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[35vh] overflow-y-auto pr-1">
+                  {(Object.entries(selectedGrades) as [string, { checked: boolean; divisions: string[] }][]).map(([gradeName, info]) => (
                     <div 
                       key={gradeName}
-                      className={`p-4 rounded-2xl border transition-all flex items-center justify-between gap-4 ${
+                      className={`p-4 rounded-2xl border transition-all flex flex-col gap-3 ${
                         info.checked 
-                          ? 'border-violet-500/30 bg-violet-500/5' 
-                          : 'border-gray-100 dark:border-brand-darkBorder bg-white dark:bg-brand-darkSurface'
+                          ? 'border-violet-500/30 bg-violet-500/10' 
+                          : 'border-gray-200 bg-white dark:bg-brand-darkSurface'
                       }`}
                     >
-                      <label className="flex items-center gap-3 cursor-pointer shrink-0 select-none">
-                        <input
-                          type="checkbox"
-                          checked={info.checked}
-                          onChange={(e) => {
-                            setSelectedGrades({
-                              ...selectedGrades,
-                              [gradeName]: { ...info, checked: e.target.checked }
-                            });
-                          }}
-                          className="w-4 h-4 rounded border-gray-300 text-violet-600 focus:ring-violet-500 cursor-pointer"
-                        />
-                        <span className="text-xs font-black text-brand-black dark:text-white">{gradeName}</span>
-                      </label>
+                      <div className="flex items-center justify-between">
+                        <label className="flex items-center gap-3 cursor-pointer shrink-0 select-none">
+                          <input
+                            type="checkbox"
+                            checked={info.checked}
+                            onChange={(e) => {
+                              const isChecked = e.target.checked;
+                              const divs = info.divisions && info.divisions.length > 0 ? info.divisions : ["", ""];
+                              setSelectedGrades({
+                                ...selectedGrades,
+                                [gradeName]: { ...info, checked: isChecked, divisions: divs }
+                              });
+                            }}
+                            className="w-4 h-4 rounded border-gray-300 text-violet-600 focus:ring-violet-500 cursor-pointer"
+                          />
+                          <span className="text-xs font-black text-brand-black dark:text-white">{gradeName}</span>
+                        </label>
+                      </div>
 
                       {info.checked && (
-                        <input
-                          type="text"
-                          value={info.divisions}
-                          placeholder="Divisões (Ex: A, B)"
-                          onChange={(e) => {
-                            setSelectedGrades({
-                              ...selectedGrades,
-                              [gradeName]: { ...info, divisions: e.target.value }
-                            });
-                          }}
-                          className="w-24 bg-white dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-1.5 px-2.5 rounded-lg text-xs font-semibold text-brand-black dark:text-white text-center outline-none focus:border-brand-primary"
-                        />
+                        <div className="mt-1 pl-7 border-t border-violet-500/10 dark:border-violet-400/10 pt-3 space-y-2">
+                          <p className="text-[10px] font-semibold text-gray-500 dark:text-gray-400">
+                            Defina as turmas/divisões para esta série (ex: A, B, Integral, Tarde):
+                          </p>
+                          <div className="flex flex-wrap gap-2 items-center">
+                            {info.divisions.map((div, idx) => (
+                              <div key={idx} className="flex items-center gap-1 bg-white dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder rounded-lg p-1.5 shadow-sm max-w-[120px]">
+                                <input
+                                  type="text"
+                                  value={div}
+                                  placeholder={`Turma ${idx + 1}`}
+                                  onChange={(e) => {
+                                    const newDivs = [...info.divisions];
+                                    newDivs[idx] = e.target.value;
+                                    setSelectedGrades({
+                                      ...selectedGrades,
+                                      [gradeName]: { ...info, divisions: newDivs }
+                                    });
+                                  }}
+                                  className="w-16 bg-transparent text-xs font-bold text-brand-black dark:text-white outline-none text-center"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const newDivs = info.divisions.filter((_, i) => i !== idx);
+                                    setSelectedGrades({
+                                      ...selectedGrades,
+                                      [gradeName]: { ...info, divisions: newDivs }
+                                    });
+                                  }}
+                                  className="text-gray-400 hover:text-red-500 transition-colors p-0.5 cursor-pointer"
+                                >
+                                  <X size={12} />
+                                </button>
+                              </div>
+                            ))}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedGrades({
+                                  ...selectedGrades,
+                                  [gradeName]: { ...info, divisions: [...info.divisions, ''] }
+                                });
+                              }}
+                              className="p-2 border border-dashed border-gray-300 dark:border-brand-darkBorder rounded-lg text-gray-500 hover:text-brand-primary hover:border-brand-primary transition-colors flex items-center justify-center cursor-pointer"
+                              title="Adicionar mais uma turma"
+                            >
+                              <Plus size={12} />
+                            </button>
+                          </div>
+                        </div>
                       )}
                     </div>
                   ))}
@@ -2604,7 +3106,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                       value={newManualClassInput}
                       onChange={(e) => setNewManualClassInput(e.target.value)}
                       placeholder="Ex: 3º Ano Ensino Médio - Alfa"
-                      className="flex-1 bg-gray-50 dark:bg-brand-darkBg border border-gray-150 dark:border-brand-darkBorder py-3 px-4 rounded-xl text-xs font-semibold outline-none focus:border-brand-primary text-brand-black dark:text-white"
+                      className="flex-1 bg-white border border-gray-200 py-3 px-4 rounded-xl text-xs font-semibold outline-none focus:border-brand-primary text-brand-black"
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' && newManualClassInput.trim()) {
                           setManualClasses([...manualClasses, newManualClassInput.trim()]);
@@ -2620,7 +3122,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                           setNewManualClassInput('');
                         }
                       }}
-                      className="px-4 py-3 bg-brand-primary text-white font-black text-xs uppercase tracking-wider rounded-xl hover:bg-brand-primary/90 transition-all cursor-pointer"
+                      className="px-4 py-3 bg-brand-primary text-[var(--brand-primary-foreground,#FFFFFF)] font-black text-xs uppercase tracking-wider rounded-xl hover:bg-brand-primary/90 transition-all cursor-pointer"
                     >
                       Adicionar
                     </button>
@@ -2630,7 +3132,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                 <div className="space-y-2">
                   <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Turmas configuradas na modalidade manual:</p>
                   {manualClasses.length === 0 ? (
-                    <div className="py-8 bg-gray-50 dark:bg-brand-darkBg rounded-2xl border border-dashed border-gray-150 dark:border-brand-darkBorder text-center text-xs text-gray-400 font-semibold">
+                    <div className="py-8 bg-gray-50 border border-dashed border-gray-200 rounded-2xl text-center text-xs text-gray-400 font-semibold">
                       Nenhuma turma adicionada manualmente ainda. Digite acima.
                     </div>
                   ) : (
@@ -2638,7 +3140,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                       {manualClasses.map((className, idx) => (
                         <div 
                           key={idx}
-                          className="flex items-center gap-1.5 bg-violet-500/10 text-violet-600 dark:text-violet-400 py-1.5 px-3 rounded-lg text-xs font-black uppercase tracking-wide border border-violet-500/5 animate-fadeIn"
+                          className="flex items-center gap-1.5 bg-violet-500/10 text-violet-700 py-1.5 px-3 rounded-lg text-xs font-black uppercase tracking-wide border border-violet-500/10 animate-fadeIn"
                         >
                           <span>{className}</span>
                           <button
@@ -2646,7 +3148,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                             onClick={() => {
                               setManualClasses(manualClasses.filter((_, i) => i !== idx));
                             }}
-                            className="text-violet-600 dark:text-violet-400 hover:text-red-500 transition-colors"
+                            className="text-violet-700 hover:text-red-500 transition-colors"
                           >
                             <X size={14} />
                           </button>
@@ -2659,11 +3161,11 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
             )}
 
             {/* Footer Buttons */}
-            <div className="flex justify-end items-center gap-3 border-t border-gray-100 dark:border-brand-darkBorder/40 pt-6">
+            <div className="flex justify-end items-center gap-3 border-t border-gray-200 dark:border-brand-darkBorder/40 pt-6">
               <button
                 type="button"
                 onClick={() => setShowClassesModal(false)}
-                className="py-2.5 px-4 bg-gray-100 dark:bg-brand-darkBg hover:bg-gray-150 dark:hover:bg-brand-darkBorder/60 text-gray-550 dark:text-gray-300 rounded-xl font-bold text-[11px] uppercase cursor-pointer transition-all shrink-0"
+                className="py-2.5 px-4 bg-gray-100 dark:bg-brand-darkBg hover:bg-gray-200 dark:hover:bg-brand-darkBorder/40 text-gray-700 dark:text-gray-300 rounded-xl font-bold text-[11px] uppercase cursor-pointer transition-all shrink-0"
               >
                 deixar para depois
               </button>
@@ -2671,7 +3173,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                 type="button"
                 onClick={handleSaveClasses}
                 disabled={isSavingClasses}
-                className="py-2.5 px-5 bg-brand-primary hover:bg-brand-primary/95 text-white rounded-xl font-black text-[11px] uppercase tracking-wider cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50 transition-all shrink-0"
+                className="py-2.5 px-5 bg-brand-primary hover:bg-brand-primary/95 text-[var(--brand-primary-foreground,#FFFFFF)] rounded-xl font-black text-[11px] uppercase tracking-wider cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50 transition-all shrink-0"
               >
                 {isSavingClasses ? <Loader2 size={11} className="animate-spin" /> : null}
                 Salvar Turmas
@@ -2686,7 +3188,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
       {studentToDelete && (
         <div className="fixed inset-0 z-[300] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-brand-black/90 backdrop-blur-md" onClick={() => setStudentToDelete(null)} />
-          <div className="relative bg-white dark:bg-brand-darkSurface w-full max-w-md rounded-[2.5rem] shadow-2xl p-8 border border-gray-100 dark:border-brand-darkBorder text-center space-y-6 animate-slideUp">
+          <div className="relative bg-white dark:bg-brand-darkSurface w-full max-w-md rounded-[2.5rem] shadow-2xl p-8 border border-gray-200 dark:border-brand-darkBorder text-center space-y-6 animate-slideUp">
             
             <div className="w-16 h-16 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center mx-auto">
               <AlertTriangle size={32} />
@@ -2710,7 +3212,7 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
                 value={deleteConfirmationName}
                 onChange={(e) => setDeleteConfirmationName(e.target.value)}
                 placeholder={studentToDelete.name}
-                className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-150 dark:border-brand-darkBorder py-3 px-4 rounded-xl text-sm font-semibold outline-none text-brand-black dark:text-white text-center"
+                className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3 px-4 rounded-xl text-sm font-semibold outline-none text-brand-black dark:text-white text-center"
               />
             </div>
 

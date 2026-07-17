@@ -13,7 +13,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onNavigate, isDar
     <article className="animate-fadeIn w-full max-w-4xl mx-auto py-6 space-y-12">
       
       {/* 1. HERO BANNER: Clean, minimalist, and highly welcoming */}
-      <section className="bg-white dark:bg-brand-darkSurface px-6 py-12 md:py-16 rounded-[2.5rem] border border-gray-100 dark:border-brand-darkBorder relative overflow-hidden transition-colors duration-300">
+      <section className="bg-white dark:bg-brand-darkSurface px-6 py-12 md:py-16 rounded-[2.5rem] border border-gray-200 dark:border-brand-darkBorder relative overflow-hidden transition-colors duration-300">
         
         {/* Subtle decorative background light */}
         <div className="absolute top-0 right-0 w-64 h-64 bg-brand-primary/10 rounded-full blur-[80px] pointer-events-none" />
@@ -49,7 +49,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onNavigate, isDar
           </div>
 
           {/* Quick Stats Badges */}
-          <div className="pt-8 grid grid-cols-3 gap-4 border-t border-gray-100 dark:border-brand-darkBorder/60 max-w-xl mx-auto text-center">
+          <div className="pt-8 grid grid-cols-3 gap-4 border-t border-gray-200 dark:border-brand-darkBorder/60 max-w-xl mx-auto text-center">
             <div>
               <p className="text-lg md:text-xl font-black text-brand-black dark:text-white">100%</p>
               <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Gratuito</p>
@@ -81,7 +81,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onNavigate, isDar
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           
           {/* Card 1: Redação */}
-          <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-2xl border border-gray-100 dark:border-brand-darkBorder shadow-sm space-y-3">
+          <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-2xl border border-gray-200 dark:border-brand-darkBorder shadow-sm space-y-3">
             <div className="w-10 h-10 rounded-xl bg-brand-primary/10 text-brand-primary flex items-center justify-center">
               <FileText size={20} />
             </div>
@@ -92,7 +92,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onNavigate, isDar
           </div>
 
           {/* Card 2: Tutoria */}
-          <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-2xl border border-gray-100 dark:border-brand-darkBorder shadow-sm space-y-3">
+          <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-2xl border border-gray-200 dark:border-brand-darkBorder shadow-sm space-y-3">
             <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-650 flex items-center justify-center">
               <GraduationCap size={20} />
             </div>
@@ -103,7 +103,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onNavigate, isDar
           </div>
 
           {/* Card 3: Privacy */}
-          <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-2xl border border-gray-100 dark:border-brand-darkBorder shadow-sm space-y-3">
+          <div className="bg-white dark:bg-brand-darkSurface p-6 rounded-2xl border border-gray-200 dark:border-brand-darkBorder shadow-sm space-y-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
               <ShieldCheck size={20} />
             </div>
@@ -117,7 +117,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onNavigate, isDar
       </section>
 
       {/* Simple navigation alignment */}
-      <div className="pt-6 border-t border-gray-100 dark:border-brand-darkBorder/40 flex items-center justify-center gap-6">
+      <div className="pt-6 border-t border-gray-200 dark:border-brand-darkBorder/40 flex items-center justify-center gap-6">
         <button 
           onClick={() => onNavigate(Tab.POLITICA_PRIVACIDADE)} 
           className="text-xs text-gray-400 hover:text-brand-primary transition-colors font-bold"

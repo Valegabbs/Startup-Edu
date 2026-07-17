@@ -69,6 +69,10 @@ export interface DBUserProfile {
   schoolCode?: string;
   schoolName?: string;
   schoolAddress?: string;
+  schoolStreet?: string;
+  schoolCity?: string;
+  schoolState?: string;
+  schoolCep?: string;
   schoolPhone?: string;
   turmas?: string[];
   turma?: string;
@@ -127,6 +131,7 @@ function handleFirestoreError(error: unknown, operationType: OperationType, path
  * Saves a user academic and personal metadata profile inside Firestore.
  */
 export async function saveFirebaseUserProfile(uid: string, profile: Partial<DBUserProfile>): Promise<void> {
+  if (!uid || uid === 'guest') return;
   const userRef = doc(db, 'users', uid);
   try {
     const cleanedProfile = Object.fromEntries(
@@ -145,6 +150,7 @@ export async function saveFirebaseUserProfile(uid: string, profile: Partial<DBUs
  * Fetches a user's stored academic and metadata profile from Firestore.
  */
 export async function fetchFirebaseUserProfile(uid: string): Promise<DBUserProfile | null> {
+  if (!uid || uid === 'guest') return null;
   const userRef = doc(db, 'users', uid);
   try {
     const snap = await getDoc(userRef);
@@ -162,6 +168,7 @@ export async function fetchFirebaseUserProfile(uid: string): Promise<DBUserProfi
  * Saves a new correction result or tutoring history item into the user's subcollection.
  */
 export async function saveHistoryItemToFirestore(uid: string, item: HistoryItem): Promise<void> {
+  if (!uid || uid === 'guest') return;
   // We use the same item ID to synchronize seamlessly
   const docRef = doc(db, 'users', uid, 'history', item.id);
   
@@ -206,6 +213,7 @@ export async function saveHistoryItemToFirestore(uid: string, item: HistoryItem)
  * Fetches the complete list of history items for a user.
  */
 export async function fetchUserHistoryFromFirestore(uid: string): Promise<HistoryItem[]> {
+  if (!uid || uid === 'guest') return [];
   const collRef = collection(db, 'users', uid, 'history');
   // Order by createdAt or date descending
   const q = query(collRef);
@@ -243,6 +251,7 @@ export async function fetchUserHistoryFromFirestore(uid: string): Promise<Histor
  * Deletes a single history item from firestore
  */
 export async function deleteHistoryItemFromFirestore(uid: string, itemId: string): Promise<void> {
+  if (!uid || uid === 'guest') return;
   const docRef = doc(db, 'users', uid, 'history', itemId);
   try {
     await deleteDoc(docRef);
@@ -316,6 +325,7 @@ export async function fetchStudentsBySchool(schoolCode: string): Promise<DBUserP
  * Deletes student profile and entire history subcollection documents
  */
 export async function deleteStudentAccountAndHistory(studentUid: string): Promise<void> {
+  if (!studentUid || studentUid === 'guest') return;
   try {
     // 1. Delete history subcollection items
     const collRef = collection(db, 'users', studentUid, 'history');

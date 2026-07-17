@@ -234,6 +234,15 @@ const App: React.FC = () => {
     }
   };
 
+  const handleProfileUpdate = (updates: { schoolName?: string; adminName?: string }) => {
+    if (updates.schoolName !== undefined) {
+      setSchoolName(updates.schoolName);
+    }
+    if (updates.adminName !== undefined) {
+      setAdminName(updates.adminName);
+    }
+  };
+
   // User Profile State
   const [userProfile, setUserProfile] = useState<UserProfile>(() => {
     const saved = localStorage.getItem('userProfile');
@@ -558,6 +567,7 @@ const App: React.FC = () => {
             isDarkMode={isDarkMode}
             toggleTheme={toggleTheme}
             onLogout={handleLogout}
+            onProfileUpdate={handleProfileUpdate}
           />
         );
 
@@ -662,6 +672,7 @@ const App: React.FC = () => {
           isDarkMode={isDarkMode}
           toggleTheme={toggleTheme}
           onLogout={handleLogout}
+          onProfileUpdate={handleProfileUpdate}
         />
       </div>
     );
@@ -728,7 +739,7 @@ const App: React.FC = () => {
           <div className="md:hidden flex items-center justify-between mb-6">
             <button 
               onClick={() => setIsSidebarOpen(true)}
-              className="p-3 bg-white dark:bg-brand-darkSurface text-brand-black dark:text-white shadow-sm border border-gray-100 dark:border-brand-darkBorder rounded-2xl transition-all active:scale-95"
+              className="p-3 bg-white dark:bg-brand-darkSurface text-brand-black dark:text-white shadow-sm border border-gray-200 dark:border-brand-darkBorder rounded-2xl transition-all active:scale-95"
             >
               <Menu size={24} />
             </button>

@@ -29,6 +29,55 @@ import { Tab, KnowledgeArea, UserProfile } from '../types';
 import studentImg from '../src/assets/images/estudante_vector_1784144556903.jpg';
 import educatorImg from '../src/assets/images/educador_vector_1784144569298.jpg';
 
+const formatPhone = (value: string) => {
+  const digits = value.replace(/\D/g, '');
+  const truncated = digits.substring(0, 11);
+  if (truncated.length === 0) return '';
+  if (truncated.length <= 2) return `(${truncated}`;
+  if (truncated.length <= 6) return `(${truncated.substring(0, 2)}) ${truncated.substring(2)}`;
+  if (truncated.length <= 10) return `(${truncated.substring(0, 2)}) ${truncated.substring(2, 6)}-${truncated.substring(6)}`;
+  return `(${truncated.substring(0, 2)}) ${truncated.substring(2, 7)}-${truncated.substring(7)}`;
+};
+
+const formatCEP = (value: string) => {
+  const digits = value.replace(/\D/g, '');
+  const truncated = digits.substring(0, 8);
+  if (truncated.length === 0) return '';
+  if (truncated.length <= 5) return truncated;
+  return `${truncated.substring(0, 5)}-${truncated.substring(5)}`;
+};
+
+const BRAZIL_STATES = [
+  { uf: 'AC', name: 'Acre' },
+  { uf: 'AL', name: 'Alagoas' },
+  { uf: 'AP', name: 'Amapá' },
+  { uf: 'AM', name: 'Amazonas' },
+  { uf: 'BA', name: 'Bahia' },
+  { uf: 'CE', name: 'Ceará' },
+  { uf: 'DF', name: 'Distrito Federal' },
+  { uf: 'ES', name: 'Espírito Santo' },
+  { uf: 'GO', name: 'Goiás' },
+  { uf: 'MA', name: 'Maranhão' },
+  { uf: 'MT', name: 'Mato Grosso' },
+  { uf: 'MS', name: 'Mato Grosso do Sul' },
+  { uf: 'MG', name: 'Minas Gerais' },
+  { uf: 'PA', name: 'Pará' },
+  { uf: 'PB', name: 'Paraíba' },
+  { uf: 'PR', name: 'Paraná' },
+  { uf: 'PE', name: 'Pernambuco' },
+  { uf: 'PI', name: 'Piauí' },
+  { uf: 'RJ', name: 'Rio de Janeiro' },
+  { uf: 'RN', name: 'Rio Grande do Norte' },
+  { uf: 'RS', name: 'Rio Grande do Sul' },
+  { uf: 'RO', name: 'Rondônia' },
+  { uf: 'RR', name: 'Roraima' },
+  { uf: 'SC', name: 'Santa Catarina' },
+  { uf: 'SP', name: 'São Paulo' },
+  { uf: 'SE', name: 'Sergipe' },
+  { uf: 'TO', name: 'Tocantins' }
+];
+
+
 interface PortalGatewayProps {
   onNavigate: (tab: Tab) => void;
   onAuthSuccess: (profile: UserProfile, firebaseUid: string, userType: 'aluno' | 'escola', schoolCode?: string) => void;
@@ -67,6 +116,10 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
   // School Specific
   const [schoolName, setSchoolName] = useState('');
   const [schoolAddress, setSchoolAddress] = useState('');
+  const [schoolStreet, setSchoolStreet] = useState('');
+  const [schoolCity, setSchoolCity] = useState('');
+  const [schoolState, setSchoolState] = useState('');
+  const [schoolCep, setSchoolCep] = useState('');
   const [schoolPhone, setSchoolPhone] = useState('');
   
   const [error, setError] = useState<string | null>(null);
@@ -202,14 +255,39 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
           onAuthSuccess(formattedProfile, cred.user.uid, 'aluno', studentSchoolCode);
         } else {
           // School Signup
-          if (!name || !schoolName || !schoolAddress || !schoolPhone || !email || !password) {
+          if (!name || !schoolName || !schoolStreet || !schoolCity || !schoolState || !schoolCep || !schoolPhone || !email || !password) {
             setError('Por favor, preencha todos os campos obrigatórios.');
+            setLoading(false);
+            return;
+          }
+
+          // Validation: Director's name must have at least 2 words
+          const nameWords = name.trim().split(/\s+/);
+          if (nameWords.length < 2) {
+            setError('O nome do diretor deve conter no mínimo 2 palavras.');
+            setLoading(false);
+            return;
+          }
+
+          // Validation: Phone digits length must be between 10 and 11
+          const phoneDigits = schoolPhone.replace(/\D/g, '');
+          if (phoneDigits.length < 10 || phoneDigits.length > 11) {
+            setError('O telefone da escola deve conter entre 10 e 11 dígitos.');
+            setLoading(false);
+            return;
+          }
+
+          // Validation: CEP digits length must be exactly 8
+          const cepDigits = schoolCep.replace(/\D/g, '');
+          if (cepDigits.length !== 8) {
+            setError('O CEP da escola deve conter exatamente 8 dígitos.');
             setLoading(false);
             return;
           }
 
           const cred = await createUserWithEmailAndPassword(auth, email, password);
           const generatedCode = generateSchoolCode();
+          const fullAddress = `${schoolStreet}, ${schoolCity} - ${schoolState}, CEP: ${schoolCep}`;
 
           await saveFirebaseUserProfile(cred.user.uid, {
             uid: cred.user.uid,
@@ -217,7 +295,11 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
             nickname: name.split(' ')[0],
             email,
             schoolName,
-            schoolAddress,
+            schoolAddress: fullAddress,
+            schoolStreet,
+            schoolCity,
+            schoolState,
+            schoolCep,
             schoolPhone,
             schoolCode: generatedCode,
             userType: 'escola',
@@ -279,7 +361,7 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
     <div id="portal-gateway-root" className="animate-fadeIn w-full max-w-4xl mx-auto py-4 space-y-8">
 
       {/* Main card */}
-      <div className="bg-white dark:bg-brand-darkSurface rounded-[2.5rem] border border-gray-100 dark:border-brand-darkBorder p-8 md:p-12 shadow-xl relative overflow-hidden transition-colors duration-300">
+      <div className="bg-white dark:bg-brand-darkSurface rounded-[2.5rem] border border-gray-200 dark:border-brand-darkBorder p-8 md:p-12 shadow-xl relative overflow-hidden transition-colors duration-300">
         
         {/* Decorative backdrop glow */}
         <div className="absolute -top-12 -right-12 w-80 h-80 bg-brand-primary/10 rounded-full blur-[80px] pointer-events-none" />
@@ -318,7 +400,7 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
                       setPortalMode(PortalMode.LOGIN);
                       setError(null);
                     }}
-                    className="w-full aspect-[4/3] bg-gray-50 dark:bg-brand-darkBg hover:bg-violet-500/5 dark:hover:bg-violet-500/10 rounded-2xl border border-gray-100 dark:border-brand-darkBorder hover:border-violet-500/30 transition-all cursor-pointer relative overflow-hidden shadow-sm group"
+                    className="w-full aspect-[4/3] bg-gray-50 dark:bg-brand-darkBg hover:bg-violet-500/5 dark:hover:bg-violet-500/10 rounded-2xl border border-gray-200 dark:border-brand-darkBorder hover:border-violet-500/30 transition-all cursor-pointer relative overflow-hidden shadow-sm group"
                   >
                     <img 
                       src={studentImg} 
@@ -338,7 +420,7 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
                     className="flex items-center gap-2 text-sm md:text-base font-black text-brand-black dark:text-white hover:text-brand-primary dark:hover:text-violet-400 transition-colors cursor-pointer group/btn"
                   >
                     <GraduationCap size={18} className="text-violet-600 dark:text-violet-400 group-hover/btn:scale-110 transition-transform" />
-                    <span>Eu sou estudante</span>
+                    <span>Sou estudante</span>
                   </button>
                 </div>
 
@@ -352,7 +434,7 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
                       setPortalMode(PortalMode.LOGIN);
                       setError(null);
                     }}
-                    className="w-full aspect-[4/3] bg-gray-50 dark:bg-brand-darkBg hover:bg-violet-500/5 dark:hover:bg-violet-500/10 rounded-2xl border border-gray-100 dark:border-brand-darkBorder hover:border-violet-500/30 transition-all cursor-pointer relative overflow-hidden shadow-sm group"
+                    className="w-full aspect-[4/3] bg-gray-50 dark:bg-brand-darkBg hover:bg-violet-500/5 dark:hover:bg-violet-500/10 rounded-2xl border border-gray-200 dark:border-brand-darkBorder hover:border-violet-500/30 transition-all cursor-pointer relative overflow-hidden shadow-sm group"
                   >
                     <img 
                       src={educatorImg} 
@@ -372,7 +454,7 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
                     className="flex items-center gap-2 text-sm md:text-base font-black text-brand-black dark:text-white hover:text-brand-primary dark:hover:text-violet-400 transition-colors cursor-pointer group/btn"
                   >
                     <School size={18} className="text-violet-600 dark:text-violet-400 group-hover/btn:scale-110 transition-transform" />
-                    <span>Eu sou educador</span>
+                    <span>Sou educador</span>
                   </button>
                 </div>
               </div>
@@ -411,7 +493,7 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
               </div>
 
               {/* Login vs Signup Tab Toggle */}
-              <div className="flex justify-center gap-6 border-b border-gray-100 dark:border-brand-darkBorder pb-4">
+              <div className="flex justify-center gap-6 border-b border-gray-200 dark:border-brand-darkBorder pb-4">
                 <button
                   type="button"
                   onClick={() => {
@@ -473,7 +555,7 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="email@exemplo.com"
-                        className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                        className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
                       />
                     </div>
                   </div>
@@ -490,7 +572,7 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="No mínimo 6 caracteres"
-                        className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                        className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
                       />
                     </div>
                   </div>
@@ -515,7 +597,7 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
                               value={name}
                               onChange={(e) => setName(e.target.value)}
                               placeholder="Ex: Pedro Henrique Silva"
-                              className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                              className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
                             />
                           </div>
                         </div>
@@ -531,7 +613,7 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
                               required
                               value={birthDate}
                               onChange={(e) => setBirthDate(e.target.value)}
-                              className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                              className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
                             />
                           </div>
                         </div>
@@ -548,7 +630,7 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
                               value={studentSchoolCode}
                               onChange={(e) => setStudentSchoolCode(e.target.value.toUpperCase())}
                               placeholder="Código fornecido por sua escola"
-                              className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                              className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
                             />
                           </div>
                           {verifyingSchool && (
@@ -577,7 +659,7 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
                                   required
                                   value={studentTurma}
                                   onChange={(e) => setStudentTurma(e.target.value)}
-                                  className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white appearance-none cursor-pointer"
+                                  className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white appearance-none cursor-pointer"
                                 >
                                   {schoolClasses.map((turmaOption) => (
                                     <option key={turmaOption} value={turmaOption}>
@@ -604,9 +686,9 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
                               type="tel" 
                               required
                               value={studentPhone}
-                              onChange={(e) => setStudentPhone(e.target.value)}
+                              onChange={(e) => setStudentPhone(formatPhone(e.target.value))}
                               placeholder="Ex: (11) 99999-9999"
-                              className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                              className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
                             />
                           </div>
                         </div>
@@ -627,7 +709,7 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
                               value={name}
                               onChange={(e) => setName(e.target.value)}
                               placeholder="Nome do administrador da conta"
-                              className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                              className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
                             />
                           </div>
                         </div>
@@ -644,7 +726,7 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
                               value={schoolName}
                               onChange={(e) => setSchoolName(e.target.value)}
                               placeholder="Ex: Colégio Estadual Dom Pedro I"
-                              className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                              className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
                             />
                           </div>
                         </div>
@@ -659,15 +741,15 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
                               type="tel" 
                               required
                               value={schoolPhone}
-                              onChange={(e) => setSchoolPhone(e.target.value)}
+                              onChange={(e) => setSchoolPhone(formatPhone(e.target.value))}
                               placeholder="Ex: (11) 3344-5566"
-                              className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                              className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
                             />
                           </div>
                         </div>
 
                         <div className="space-y-1.5 col-span-1 md:col-span-2">
-                          <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">Endereço Completo da Instituição *</label>
+                          <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">Endereço (Rua, Número, Bairro) *</label>
                           <div className="relative">
                             <span className="absolute inset-y-0 left-0 pl-4 flex items-center text-gray-400">
                               <MapPin size={18} />
@@ -675,10 +757,66 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
                             <input 
                               type="text" 
                               required
-                              value={schoolAddress}
-                              onChange={(e) => setSchoolAddress(e.target.value)}
-                              placeholder="Rua, Número, Bairro, Cidade - Estado"
-                              className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                              value={schoolStreet}
+                              onChange={(e) => setSchoolStreet(e.target.value)}
+                              placeholder="Ex: Av. Paulista, 1000 - Bela Vista"
+                              className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5 col-span-1">
+                          <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">CEP *</label>
+                          <div className="relative">
+                            <span className="absolute inset-y-0 left-0 pl-4 flex items-center text-gray-400">
+                              <MapPin size={18} />
+                            </span>
+                            <input 
+                              type="text" 
+                              required
+                              value={schoolCep}
+                              onChange={(e) => setSchoolCep(formatCEP(e.target.value))}
+                              placeholder="Ex: 01310-100"
+                              className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5 col-span-1">
+                          <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">Estado *</label>
+                          <div className="relative">
+                            <span className="absolute inset-y-0 left-0 pl-4 flex items-center text-gray-400">
+                              <MapPin size={18} />
+                            </span>
+                            <select
+                              required
+                              value={schoolState}
+                              onChange={(e) => setSchoolState(e.target.value)}
+                              className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white appearance-none cursor-pointer"
+                            >
+                              <option value="" disabled>Selecione</option>
+                              {BRAZIL_STATES.map((st) => (
+                                <option key={st.uf} value={st.uf} className="text-brand-black dark:text-white bg-white dark:bg-brand-darkBg">
+                                  {st.uf} - {st.name}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5 col-span-1 md:col-span-2">
+                          <label className="text-[10px] font-black uppercase tracking-wider text-gray-400">Cidade *</label>
+                          <div className="relative">
+                            <span className="absolute inset-y-0 left-0 pl-4 flex items-center text-gray-400">
+                              <MapPin size={18} />
+                            </span>
+                            <input 
+                              type="text" 
+                              required
+                              value={schoolCity}
+                              onChange={(e) => setSchoolCity(e.target.value)}
+                              placeholder="Ex: São Paulo"
+                              className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
                             />
                           </div>
                         </div>
@@ -715,7 +853,7 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
               {portalMode === PortalMode.LOGIN && gateType === GateType.ALUNO && (
                 <div className="text-center pt-2">
                   <div className="relative flex items-center justify-center py-4">
-                    <div className="absolute inset-x-0 border-t border-gray-150 dark:border-brand-darkBorder" />
+                    <div className="absolute inset-x-0 border-t border-gray-200 dark:border-brand-darkBorder" />
                     <span className="relative px-3 text-[9px] font-black uppercase tracking-widest text-gray-400 bg-white dark:bg-brand-darkSurface">OU</span>
                   </div>
 

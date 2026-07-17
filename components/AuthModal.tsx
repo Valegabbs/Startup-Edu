@@ -271,7 +271,7 @@ const AuthModal: React.FC<AuthModalProps> = ({
       />
 
       {/* Modal surface card */}
-      <div className="relative bg-white dark:bg-brand-darkSurface w-full max-w-lg rounded-[2.5rem] shadow-2xl overflow-hidden animate-slideUp flex flex-col p-8 border border-gray-100 dark:border-brand-darkBorder max-h-[90vh] overflow-y-auto">
+      <div className="relative bg-white dark:bg-brand-darkSurface w-full max-w-lg rounded-[2.5rem] shadow-2xl overflow-hidden animate-slideUp flex flex-col p-8 border border-gray-200 dark:border-brand-darkBorder max-h-[90vh] overflow-y-auto">
         
         {/* Close icon */}
         <button 
@@ -338,7 +338,7 @@ const AuthModal: React.FC<AuthModalProps> = ({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Seu nome"
-                  className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                  className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
                 />
               </div>
             </div>
@@ -354,7 +354,7 @@ const AuthModal: React.FC<AuthModalProps> = ({
                   required
                   value={birthDate}
                   onChange={(e) => setBirthDate(e.target.value)}
-                  className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                  className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
                 />
               </div>
             </div>
@@ -387,7 +387,7 @@ const AuthModal: React.FC<AuthModalProps> = ({
             </button>
 
             <div className="relative flex items-center justify-center py-2">
-              <div className="absolute inset-x-0 border-t border-gray-150 dark:border-brand-darkBorder" />
+              <div className="absolute inset-x-0 border-t border-gray-200 dark:border-brand-darkBorder" />
               <span className="relative px-4 text-[10px] font-black uppercase tracking-widest text-gray-400 bg-white dark:bg-brand-darkSurface">OU</span>
             </div>
 
@@ -409,7 +409,7 @@ const AuthModal: React.FC<AuthModalProps> = ({
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Ex: Gabriel Luz"
-                        className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                        className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
                       />
                     </div>
                   </div>
@@ -425,7 +425,7 @@ const AuthModal: React.FC<AuthModalProps> = ({
                         required
                         value={birthDate}
                         onChange={(e) => setBirthDate(e.target.value)}
-                        className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                        className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
                       />
                     </div>
                   </div>
@@ -444,7 +444,7 @@ const AuthModal: React.FC<AuthModalProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="estudante@donome.com"
-                    className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                    className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
                   />
                 </div>
               </div>
@@ -461,7 +461,7 @@ const AuthModal: React.FC<AuthModalProps> = ({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Mínimo de 6 caracteres"
-                    className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                    className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder py-3.5 pl-11 pr-4 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
                   />
                 </div>
               </div>
@@ -491,7 +491,7 @@ const AuthModal: React.FC<AuthModalProps> = ({
               </button>
 
               <div className="relative flex items-center justify-center py-1">
-                <div className="absolute inset-x-0 border-t border-gray-150 dark:border-brand-darkBorder" />
+                <div className="absolute inset-x-0 border-t border-gray-200 dark:border-brand-darkBorder" />
                 <span className="relative px-3 text-[9px] font-black uppercase tracking-widest text-gray-400 bg-white dark:bg-brand-darkSurface">OU</span>
               </div>
 

@@ -215,10 +215,10 @@ const ResultsPage: React.FC<ResultsPageProps> = ({
     <div className="animate-fadeIn w-full max-w-4xl mx-auto pb-24 px-4 space-y-8" id="results-wrapper">
       
       {/* Elegant Header with Back Button */}
-      <div className="flex items-center gap-4 border-b border-gray-100 dark:border-brand-darkBorder pb-4" id="results-header">
+      <div className="flex items-center gap-4 border-b border-gray-200 dark:border-brand-darkBorder pb-4" id="results-header">
         <button 
           onClick={onBack}
-          className="p-3 bg-white dark:bg-brand-darkSurface rounded-2xl shadow-sm hover:bg-gray-50 dark:hover:bg-brand-darkBorder transition-all text-gray-500 dark:text-gray-300 group cursor-pointer border border-gray-100 dark:border-transparent"
+          className="p-3 bg-white dark:bg-brand-darkSurface rounded-2xl shadow-sm hover:bg-gray-50 dark:hover:bg-brand-darkBorder transition-all text-gray-500 dark:text-gray-300 group cursor-pointer border border-gray-200 dark:border-transparent"
           title="Voltar"
         >
           <ArrowLeft size={18} className="group-hover:-translate-x-0.5 transition-transform" />
@@ -236,7 +236,7 @@ const ResultsPage: React.FC<ResultsPageProps> = ({
         <div className="space-y-8" id="essay-results-container">
           
           {/* ESSAY TOPIC CARD */}
-          <div className="bg-white dark:bg-brand-darkSurface p-6 md:p-8 rounded-[2rem] border border-gray-100 dark:border-brand-darkBorder shadow-sm relative overflow-hidden">
+          <div className="bg-white dark:bg-brand-darkSurface p-6 md:p-8 rounded-[2rem] border border-gray-200 dark:border-brand-darkBorder shadow-sm relative overflow-hidden">
             <span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-1.5 block">Tema da Redação</span>
             <h2 className="text-lg md:text-xl font-bold text-brand-black dark:text-white leading-relaxed tracking-tight">
               {essay.correction.topic || essay.topic}
@@ -279,7 +279,7 @@ const ResultsPage: React.FC<ResultsPageProps> = ({
                 const feedbackDesc = essay.correction!.feedback.competencyFeedback[compName as keyof typeof essay.correction.feedback.competencyFeedback] || '';
 
                 return (
-                  <div key={compName} className="bg-white dark:bg-brand-darkSurface p-5 md:p-6 rounded-2xl border border-gray-100 dark:border-brand-darkBorder space-y-3 shadow-sm">
+                  <div key={compName} className="bg-white dark:bg-brand-darkSurface p-5 md:p-6 rounded-2xl border border-gray-200 dark:border-brand-darkBorder space-y-3 shadow-sm">
                     <div className="flex items-center justify-between gap-4">
                       <div>
                         <h4 className="font-bold text-sm md:text-base text-brand-black dark:text-white flex items-center gap-1.5">
@@ -297,7 +297,7 @@ const ResultsPage: React.FC<ResultsPageProps> = ({
                       <div className={`h-full ${accentColor} rounded-full`} style={{ width: `${(score / 200) * 100}%` }} />
                     </div>
 
-                    <div className="p-3 bg-gray-50 dark:bg-brand-darkBg/30 rounded-xl border border-gray-100 dark:border-brand-darkBorder flex items-start gap-2.5">
+                    <div className="p-3 bg-gray-50 dark:bg-brand-darkBg/30 rounded-xl border border-gray-200 dark:border-brand-darkBorder flex items-start gap-2.5">
                       <CornerDownRight size={14} className="text-gray-400 mt-0.5 shrink-0" />
                       <p className="text-xs md:text-sm text-gray-600 dark:text-gray-300 leading-relaxed font-semibold">
                         {feedbackDesc}
@@ -363,7 +363,7 @@ const ResultsPage: React.FC<ResultsPageProps> = ({
           </div>
 
           {/* COLLAPSIBLE TRANSCRIPTION */}
-          <div className="bg-white dark:bg-brand-darkSurface p-5 md:p-6 rounded-2xl border border-gray-100 dark:border-brand-darkBorder shadow-sm space-y-3">
+          <div className="bg-white dark:bg-brand-darkSurface p-5 md:p-6 rounded-2xl border border-gray-200 dark:border-brand-darkBorder shadow-sm space-y-3">
             <div className="flex items-center gap-2">
               <FileText size={16} className="text-brand-primary" />
               <h4 className="font-bold text-sm text-brand-black dark:text-white">Rascunho Corrigido</h4>
@@ -374,7 +374,7 @@ const ResultsPage: React.FC<ResultsPageProps> = ({
           </div>
 
           {/* RESUMO PEDAGÓGICO CURTO NO FINAL */}
-          <div className="bg-white dark:bg-brand-darkSurface p-6 md:p-8 rounded-[2rem] border border-gray-100 dark:border-brand-darkBorder shadow-sm space-y-3">
+          <div className="bg-white dark:bg-brand-darkSurface p-6 md:p-8 rounded-[2rem] border border-gray-200 dark:border-brand-darkBorder shadow-sm space-y-3">
             <div className="flex items-center gap-2">
               <img 
                 src={isDarkMode ? "https://lh3.googleusercontent.com/d/1DzALlQVyslL5djn1at5Cy58fxyRop1lt" : "https://lh3.googleusercontent.com/d/1ERpu_tFyyG5mjFMkblG_e0Pv8A4LIk3Q"} 
@@ -406,7 +406,7 @@ const ResultsPage: React.FC<ResultsPageProps> = ({
           <div className="space-y-6" id="tutoring-results-container">
             
             {/* Top Chat Status & Explicit End Chat button */}
-            <div className="bg-white dark:bg-brand-darkSurface p-4 rounded-2xl border border-gray-100 dark:border-brand-darkBorder shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="bg-white dark:bg-brand-darkSurface p-4 rounded-2xl border border-gray-200 dark:border-brand-darkBorder shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <span className={`w-2.5 h-2.5 rounded-full ${essay.chatClosed ? 'bg-gray-400' : 'bg-emerald-500 animate-pulse'} shrink-0`} />
                 <div>
@@ -440,14 +440,14 @@ const ResultsPage: React.FC<ResultsPageProps> = ({
                   className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'} animate-fadeIn`}
                 >
                   {msg.sender === 'user' ? (
-                    <div className="max-w-[85%] bg-gray-105 dark:bg-brand-darkBorder/40 p-4 md:p-5 rounded-2xl rounded-tr-none shadow-sm text-right border border-gray-100 dark:border-brand-darkBg/60">
+                    <div className="max-w-[85%] bg-gray-105 dark:bg-brand-darkBorder/40 p-4 md:p-5 rounded-2xl rounded-tr-none shadow-sm text-right border border-gray-200 dark:border-brand-darkBg/60">
                       <span className="text-[9px] font-bold uppercase text-gray-400 block mb-1">Sua dúvida</span>
                       <p className="text-gray-700 dark:text-gray-200 font-semibold text-sm">
                         {msg.text}
                       </p>
                     </div>
                   ) : (
-                    <div className="w-full max-w-[90%] bg-white dark:bg-brand-darkSurface p-5 md:p-6 rounded-2xl rounded-tl-none border border-gray-100 dark:border-brand-darkBorder shadow-sm space-y-4">
+                    <div className="w-full max-w-[90%] bg-white dark:bg-brand-darkSurface p-5 md:p-6 rounded-2xl rounded-tl-none border border-gray-200 dark:border-brand-darkBorder shadow-sm space-y-4">
                       <div className="flex items-center gap-3 border-b border-gray-50 dark:border-brand-darkBorder pb-3">
                         <div className={`w-8 h-8 rounded-lg flex items-center justify-center bg-white dark:bg-brand-darkSurface border ${accentLightBg}`}>
                           <Logo src={getLogoSrc(essay.area)} className="w-5 h-5 object-contain" />
@@ -466,7 +466,7 @@ const ResultsPage: React.FC<ResultsPageProps> = ({
 
                       {/* Integrated Concepts key points inside the balloon */}
                       {msg.keyPoints && msg.keyPoints.length > 0 && (
-                        <div className="mt-4 pt-4 border-t border-gray-100 dark:border-brand-darkBorder space-y-2">
+                        <div className="mt-4 pt-4 border-t border-gray-200 dark:border-brand-darkBorder space-y-2">
                           <h5 className="text-[11px] font-bold uppercase tracking-widest text-brand-black dark:text-white flex items-center gap-1.5">
                             <CheckCircle2 size={12} className="text-emerald-500 shrink-0" />
                             Conceitos para Lembrar:
@@ -491,7 +491,7 @@ const ResultsPage: React.FC<ResultsPageProps> = ({
               {/* Spinner when waiting for AI answer */}
               {isSendingMessage && (
                 <div className="flex justify-start animate-pulse">
-                  <div className="bg-white dark:bg-brand-darkSurface p-4 rounded-2xl rounded-tl-none border border-gray-100 dark:border-brand-darkBorder shadow-sm flex items-center gap-3">
+                  <div className="bg-white dark:bg-brand-darkSurface p-4 rounded-2xl rounded-tl-none border border-gray-200 dark:border-brand-darkBorder shadow-sm flex items-center gap-3">
                     <Loader2 size={18} className={`animate-spin ${accentText}`} />
                     <span className="text-xs text-gray-400 font-bold uppercase tracking-wider">Tutor está respondendo...</span>
                   </div>
@@ -508,7 +508,7 @@ const ResultsPage: React.FC<ResultsPageProps> = ({
                 </p>
               </div>
             ) : (
-              <div className="bg-white dark:bg-brand-darkSurface p-4 rounded-2xl border border-gray-100 dark:border-brand-darkBorder shadow-sm flex items-center gap-3">
+              <div className="bg-white dark:bg-brand-darkSurface p-4 rounded-2xl border border-gray-200 dark:border-brand-darkBorder shadow-sm flex items-center gap-3">
                 <input
                   type="text"
                   value={inputText}
@@ -521,7 +521,7 @@ const ResultsPage: React.FC<ResultsPageProps> = ({
                   }}
                   disabled={isSendingMessage}
                   placeholder="Continue tirando suas dúvidas sobre este tema..."
-                  className="flex-1 bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder px-4 py-3.5 rounded-xl text-xs font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
+                  className="flex-1 bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder px-4 py-3.5 rounded-xl text-xs font-semibold outline-none focus:border-brand-primary transition-all text-brand-black dark:text-white"
                 />
                 <button
                   onClick={handleSendChatMessage}

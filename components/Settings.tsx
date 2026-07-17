@@ -38,7 +38,7 @@ const Settings: React.FC<SettingsProps> = ({ userProfile, onUpdateProfile }) => 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Profile Section */}
         <div className="lg:col-span-2 space-y-6">
-          <section className="bg-white dark:bg-brand-darkSurface p-8 rounded-[2.5rem] shadow-sm border border-gray-100 dark:border-brand-darkBorder">
+          <section className="bg-white dark:bg-brand-darkSurface p-8 rounded-[2.5rem] shadow-sm border border-gray-200 dark:border-brand-darkBorder">
             <div className="flex items-center gap-4 mb-8">
               <div className="p-3 rounded-2xl bg-brand-primary/10 text-brand-primary">
                 <User size={24} />
@@ -91,7 +91,7 @@ const Settings: React.FC<SettingsProps> = ({ userProfile, onUpdateProfile }) => 
             </div>
           </section>
 
-          <section className="bg-white dark:bg-brand-darkSurface p-8 rounded-[2.5rem] shadow-sm border border-gray-100 dark:border-brand-darkBorder">
+          <section className="bg-white dark:bg-brand-darkSurface p-8 rounded-[2.5rem] shadow-sm border border-gray-200 dark:border-brand-darkBorder">
             <div className="flex items-center gap-4 mb-8">
               <div className="p-3 rounded-2xl bg-brand-primary/10 text-brand-primary">
                 <Palette size={24} />

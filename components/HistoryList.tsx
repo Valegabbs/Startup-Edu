@@ -47,7 +47,7 @@ const HistoryList: React.FC<HistoryListProps> = ({ history, onSelectEssay }) => 
       </header>
 
       {/* Filter Bar */}
-      <div className="bg-white dark:bg-brand-darkSurface p-4 rounded-[2rem] shadow-sm border border-gray-100 dark:border-brand-darkBorder flex flex-wrap gap-3 items-center">
+      <div className="bg-white dark:bg-brand-darkSurface p-4 rounded-[2rem] shadow-sm border border-gray-200 dark:border-brand-darkBorder flex flex-wrap gap-3 items-center">
         <div className="flex items-center gap-2 text-gray-400 mr-2">
           <Filter size={18} />
           <span className="text-xs font-bold uppercase tracking-wider">Filtros</span>

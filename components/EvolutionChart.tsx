@@ -98,7 +98,7 @@ const EvolutionChart: React.FC<EvolutionChartProps> = ({ history }) => {
     <div className="w-full animate-fadeIn space-y-6 md:space-y-8">
       
       {/* Filter Bar */}
-      <div className="bg-white dark:bg-brand-darkSurface p-4 md:p-6 rounded-[2rem] shadow-sm border border-gray-100 dark:border-brand-darkBorder flex flex-col md:flex-row gap-4 items-center">
+      <div className="bg-white dark:bg-brand-darkSurface p-4 md:p-6 rounded-[2rem] shadow-sm border border-gray-200 dark:border-brand-darkBorder flex flex-col md:flex-row gap-4 items-center">
         <div className="flex items-center gap-2 text-gray-400 mr-2">
           <Filter size={20} />
           <span className="text-sm font-bold uppercase tracking-wider">Filtros</span>
@@ -147,7 +147,7 @@ const EvolutionChart: React.FC<EvolutionChartProps> = ({ history }) => {
       </div>
 
       {data.length === 0 ? (
-        <div className="w-full min-h-[400px] flex flex-col items-center justify-center text-center p-6 md:p-8 bg-white dark:bg-brand-darkSurface rounded-[2.5rem] shadow-sm border border-gray-100 dark:border-brand-darkBorder">
+        <div className="w-full min-h-[400px] flex flex-col items-center justify-center text-center p-6 md:p-8 bg-white dark:bg-brand-darkSurface rounded-[2.5rem] shadow-sm border border-gray-200 dark:border-brand-darkBorder">
           <div className="bg-brand-primary/10 p-6 md:p-8 rounded-full mb-6">
             <TrendingUp size={48} className="text-brand-primary md:w-16 md:h-16" />
           </div>
@@ -192,7 +192,7 @@ const EvolutionChart: React.FC<EvolutionChartProps> = ({ history }) => {
           </div>
 
           {/* Chart Container */}
-          <div className="bg-white dark:bg-brand-darkSurface p-4 md:p-10 rounded-[2.5rem] shadow-lg shadow-gray-100/50 dark:shadow-none border border-gray-100 dark:border-brand-darkBorder h-[300px] md:h-[550px] relative flex flex-col">
+          <div className="bg-white dark:bg-brand-darkSurface p-4 md:p-10 rounded-[2.5rem] shadow-lg shadow-gray-100/50 dark:shadow-none border border-gray-200 dark:border-brand-darkBorder h-[300px] md:h-[550px] relative flex flex-col">
             <h2 className="text-lg md:text-xl font-bold text-brand-black dark:text-white mb-4 md:mb-6 pl-2">Desempenho no Tempo</h2>
             
             <div className="flex-1 w-full overflow-x-auto custom-scrollbar">

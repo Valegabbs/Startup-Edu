@@ -110,7 +110,7 @@ const TutoringInput: React.FC<TutoringInputProps> = ({
       </div>
 
       {/* Unified Single-Page Form */}
-      <div className="bg-white dark:bg-brand-darkSurface border border-gray-100 dark:border-brand-darkBorder rounded-3xl p-6 md:p-8 shadow-sm space-y-6">
+      <div className="bg-white dark:bg-brand-darkSurface border border-gray-200 dark:border-brand-darkBorder rounded-3xl p-6 md:p-8 shadow-sm space-y-6">
         
         {/* TOPIC / ASUNTO FIELD */}
         <div className="space-y-2">
@@ -123,14 +123,14 @@ const TutoringInput: React.FC<TutoringInputProps> = ({
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
               placeholder={isRedacao ? "Ex: Caminhos para combater a intolerância religiosa no Brasil..." : `Ex: Dúvida de ${subject} sobre fórmulas, conceitos...`}
-              className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-100 dark:border-brand-darkBorder focus:border-brand-primary/40 rounded-2xl px-5 py-4 text-sm md:text-base font-semibold outline-none transition-all placeholder:text-gray-400 dark:placeholder:text-gray-600 text-gray-800 dark:text-white pr-14"
+              className="w-full bg-gray-50 dark:bg-brand-darkBg border border-gray-200 dark:border-brand-darkBorder focus:border-brand-primary/40 rounded-2xl px-5 py-4 text-sm md:text-base font-semibold outline-none transition-all placeholder:text-gray-400 dark:placeholder:text-gray-600 text-gray-800 dark:text-white pr-14"
             />
             {isRedacao && (
               <button 
                 type="button"
                 onClick={handleAiTopic}
                 disabled={isGeneratingTopic}
-                className="absolute right-3 top-1/2 -translate-y-1/2 bg-white dark:bg-brand-darkBorder hover:bg-brand-primary text-gray-600 dark:text-gray-300 hover:text-white p-2 rounded-full transition-all z-10 border border-gray-100 dark:border-transparent active:scale-95 flex items-center justify-center"
+                className="absolute right-3 top-1/2 -translate-y-1/2 bg-white dark:bg-brand-darkBorder hover:bg-brand-primary text-gray-600 dark:text-gray-300 hover:text-white p-2 rounded-full transition-all z-10 border border-gray-200 dark:border-transparent active:scale-95 flex items-center justify-center"
                 title="Sugerir tema com IA"
               >
                 {isGeneratingTopic ? (
@@ -157,7 +157,7 @@ const TutoringInput: React.FC<TutoringInputProps> = ({
             
             {/* Short/Long response toggle (only for tutoring) */}
             {!isRedacao && (
-              <div className="flex bg-gray-50 dark:bg-brand-darkBg p-1 rounded-xl border border-gray-100 dark:border-brand-darkBorder/40">
+              <div className="flex bg-gray-50 dark:bg-brand-darkBg p-1 rounded-xl border border-gray-200 dark:border-brand-darkBorder/40">
                 <button
                   type="button"
                   onClick={() => setResponseLength('short')}
@@ -184,7 +184,7 @@ const TutoringInput: React.FC<TutoringInputProps> = ({
             )}
           </div>
 
-          <div className="relative min-h-[250px] rounded-2xl border border-gray-150 dark:border-brand-darkBorder bg-gray-50 dark:bg-brand-darkBg overflow-hidden">
+          <div className="relative min-h-[250px] rounded-2xl border border-gray-200 dark:border-brand-darkBorder bg-gray-50 dark:bg-brand-darkBg overflow-hidden">
             <textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
@@ -213,7 +213,7 @@ const TutoringInput: React.FC<TutoringInputProps> = ({
         </div>
 
         {/* ACTIONS & SEND BUTTON */}
-        <div className="pt-4 border-t border-gray-100 dark:border-brand-darkBorder/40 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+        <div className="pt-4 border-t border-gray-200 dark:border-brand-darkBorder/40 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
           <input 
             type="file" 
             ref={fileInputRef} 
@@ -225,7 +225,7 @@ const TutoringInput: React.FC<TutoringInputProps> = ({
           <button 
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="bg-gray-50 dark:bg-brand-darkBg hover:bg-gray-100 dark:hover:bg-brand-darkBorder text-gray-700 dark:text-gray-200 border border-gray-100 dark:border-brand-darkBorder p-3.5 rounded-2xl shadow-sm transition-all flex items-center justify-center gap-2 text-xs uppercase font-bold tracking-wider"
+            className="bg-gray-50 dark:bg-brand-darkBg hover:bg-gray-100 dark:hover:bg-brand-darkBorder text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-brand-darkBorder p-3.5 rounded-2xl shadow-sm transition-all flex items-center justify-center gap-2 text-xs uppercase font-bold tracking-wider"
           >
             <Camera size={18} className="text-brand-primary" />
             {file ? 'Alterar foto/documento' : 'Anexar escrita manual / foto'}

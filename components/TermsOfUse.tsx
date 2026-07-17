@@ -2,7 +2,7 @@ import React from 'react';
 
 const TermsOfUse: React.FC = () => {
   return (
-    <article className="animate-fadeIn max-w-4xl mx-auto py-12 px-6 bg-white dark:bg-brand-darkSurface rounded-[3rem] shadow-sm border border-gray-100 dark:border-brand-darkBorder transition-colors duration-300">
+    <article className="animate-fadeIn max-w-4xl mx-auto py-12 px-6 bg-white dark:bg-brand-darkSurface rounded-[3rem] shadow-sm border border-gray-200 dark:border-brand-darkBorder transition-colors duration-300">
       <header className="mb-10 text-center">
         <span className="text-xs font-black uppercase tracking-widest text-brand-primary">Acordo Operacional</span>
         <h1 className="text-3xl md:text-5xl font-black text-brand-black dark:text-white mt-2 tracking-tight">

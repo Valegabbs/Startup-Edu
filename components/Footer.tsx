@@ -11,7 +11,7 @@ const Footer: React.FC<FooterProps> = ({ onNavigate, isDarkMode }) => {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="bg-white dark:bg-brand-darkSurface border-t border-gray-100 dark:border-brand-darkBorder transition-colors duration-300">
+    <footer className="bg-white dark:bg-brand-darkSurface border-t border-gray-200 dark:border-brand-darkBorder transition-colors duration-300">
       <div className="max-w-4xl mx-auto px-6 py-10 space-y-6">
         
         {/* Upper Brand & Description block */}
