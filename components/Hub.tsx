@@ -52,7 +52,7 @@ export const areas: AreaOption[] = [
   {
     id: KnowledgeArea.REDACAO,
     title: 'Redação',
-    description: 'Correção inteligente modelo ENEM',
+    description: 'Correção de Redação Modelo ENEM',
     icon: PenTool,
     color: 'bg-brand-blue',
     subjects: ['Redação'],
@@ -82,7 +82,7 @@ export const areas: AreaOption[] = [
   {
     id: KnowledgeArea.HUMANAS,
     title: 'Ciências Humanas',
-    description: 'História, Geografia e Sociedade',
+    description: 'História, Geografia, Filosofia e Sociologia',
     icon: Globe,
     color: 'bg-blue-500',
     subjects: ['História', 'Geografia', 'Filosofia', 'Sociologia'],
@@ -165,14 +165,14 @@ const Hub: React.FC<HubProps> = ({ onSelectSubject, onAreaChange, history = [], 
           <p className="text-gray-500 dark:text-gray-400 text-lg">Selecione a matéria para tirar sua dúvida</p>
         </header>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-6">
+        <div className="flex flex-wrap gap-4 md:gap-6 justify-start">
           {selectedArea.subjects.map((subject) => {
             const Icon = getSubjectIcon(subject);
             return (
               <button
                 key={subject}
                 onClick={() => onSelectSubject(selectedArea.id, subject)}
-                className="group relative bg-white dark:bg-brand-darkSurface aspect-square rounded-[2.5rem] shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col items-center justify-center overflow-hidden border-2 border-transparent hover:border-brand-primary"
+                className="group relative bg-white dark:bg-brand-darkSurface w-[calc(50%-8px)] sm:w-48 sm:h-48 md:w-56 md:h-56 aspect-square sm:aspect-auto rounded-[2.5rem] shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col items-center justify-center overflow-hidden border-2 border-transparent hover:border-brand-primary"
               >
                 {/* Animated Background Fill - Organic/Wavy expansion */}
                 <div className="absolute -bottom-[20%] -right-[20%] w-0 h-0 bg-brand-primary rounded-full transition-all duration-700 ease-in-out group-hover:w-[300%] group-hover:h-[300%] z-0" />

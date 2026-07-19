@@ -679,7 +679,7 @@ const App: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F8F8] dark:bg-brand-darkBg bg-dots text-brand-text dark:text-gray-200 font-sans selection:bg-brand-primary selection:text-white transition-colors duration-300">
+    <div className="min-h-screen flex flex-col bg-[#F8F8F8] dark:bg-brand-darkBg bg-dots text-brand-text dark:text-gray-200 font-sans selection:bg-brand-primary selection:text-white transition-colors duration-300">
       
       {/* Loading Overlay */}
       {isSubmitting && (
@@ -732,7 +732,7 @@ const App: React.FC = () => {
       )}
 
       {/* Main Content Area - Responsive Padding */}
-      <main className={`${activeTab === Tab.PORTAL || activeTab === Tab.SCHOOL_DASHBOARD ? '' : 'md:pl-20'} min-h-[calc(100vh-300px)] p-4 md:p-12 max-w-7xl mx-auto transition-all duration-300`}>
+      <main className={`${activeTab === Tab.PORTAL || activeTab === Tab.SCHOOL_DASHBOARD ? '' : 'md:pl-20'} flex-grow p-4 md:p-12 max-w-7xl mx-auto transition-all duration-300`}>
         
         {/* Mobile Menu Trigger (Standalone) */}
         {activeTab !== Tab.PORTAL && activeTab !== Tab.SCHOOL_DASHBOARD && (
