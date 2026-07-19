@@ -207,7 +207,17 @@ app.post("/api/correct-essay", async (req, res) => {
     res.json(resultObj);
   } catch (error: any) {
     console.error("Erro na API de correção de redação:", error);
-    res.status(500).json({ error: error.message || "Erro interno de processamento" });
+    const errStr = String(error?.message || (error?.error && error.error.message) || error || "");
+    if (
+      errStr.includes("RESOURCE_EXHAUSTED") || 
+      errStr.includes("spending cap") || 
+      errStr.includes("429") || 
+      errStr.includes("quota")
+    ) {
+      res.status(429).json({ error: "O limite de faturamento (Spend Cap) da conta do Google AI Studio foi atingido (Erro 429: RESOURCE_EXHAUSTED). Por favor, acesse https://ai.studio/spend para atualizar o limite de gastos do seu projeto." });
+    } else {
+      res.status(500).json({ error: error.message || "Erro interno de processamento" });
+    }
   }
 });
 
@@ -298,7 +308,17 @@ Você deve retirar e responder a dúvida diretamente, de forma rápida, objetiva
     res.json(resultObj);
   } catch (error: any) {
     console.error("Erro na API de tutoria:", error);
-    res.status(500).json({ error: error.message || "Erro interno de processamento" });
+    const errStr = String(error?.message || (error?.error && error.error.message) || error || "");
+    if (
+      errStr.includes("RESOURCE_EXHAUSTED") || 
+      errStr.includes("spending cap") || 
+      errStr.includes("429") || 
+      errStr.includes("quota")
+    ) {
+      res.status(429).json({ error: "O limite de faturamento (Spend Cap) da conta do Google AI Studio foi atingido (Erro 429: RESOURCE_EXHAUSTED). Por favor, acesse https://ai.studio/spend para atualizar o limite de gastos do seu projeto." });
+    } else {
+      res.status(500).json({ error: error.message || "Erro interno de processamento" });
+    }
   }
 });
 

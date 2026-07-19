@@ -419,9 +419,10 @@ const App: React.FC = () => {
         setIsAuthMandatory(true);
         setIsAuthModalOpen(true);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Submission error:", error);
-      setNotification({ type: 'error', message: 'Erro ao processar com a IA.' });
+      const errStr = String(error?.message || error || "Erro ao processar com a IA.");
+      setNotification({ type: 'error', message: errStr });
     } finally {
       setIsSubmitting(false);
     }

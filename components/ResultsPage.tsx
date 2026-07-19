@@ -111,7 +111,13 @@ const ResultsPage: React.FC<ResultsPageProps> = ({
       });
 
       if (!response.ok) {
-        throw new Error('Erro ao enviar mensagem');
+        const errorText = await response.text();
+        let errorMsg = 'Erro ao enviar mensagem';
+        try {
+          const parsed = JSON.parse(errorText);
+          errorMsg = parsed.error || errorMsg;
+        } catch (e) {}
+        throw new Error(errorMsg);
       }
 
       const data = await response.json();
@@ -142,12 +148,12 @@ const ResultsPage: React.FC<ResultsPageProps> = ({
         });
       }
 
-    } catch (err) {
+    } catch (err: any) {
       console.error("Chat error:", err);
       const errorMsg: ChatMessage = {
         id: (Date.now() + 1).toString(),
         sender: 'assistant',
-        text: 'Ocorreu um erro ao processar sua dúvida. Por favor, tente enviar novamente.'
+        text: err?.message || 'Ocorreu um erro ao processar sua dúvida. Por favor, tente enviar novamente.'
       };
       setMessages(prev => [...prev, errorMsg]);
     } finally {

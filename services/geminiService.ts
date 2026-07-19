@@ -31,7 +31,12 @@ export const correctEssayWithGemini = async (submission: EssaySubmission): Promi
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(`Servidor Gemini API error (${response.status}): ${errorText}`);
+      let errorMsg = errorText;
+      try {
+        const parsed = JSON.parse(errorText);
+        errorMsg = parsed.error || errorText;
+      } catch (e) {}
+      throw new Error(errorMsg);
     }
 
     return await response.json();
@@ -75,7 +80,12 @@ export const correctTutoringWithGemini = async (submission: EssaySubmission, are
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(`Servidor Tutoring API error (${response.status}): ${errorText}`);
+      let errorMsg = errorText;
+      try {
+        const parsed = JSON.parse(errorText);
+        errorMsg = parsed.error || errorText;
+      } catch (e) {}
+      throw new Error(errorMsg);
     }
 
     const result = await response.json();
