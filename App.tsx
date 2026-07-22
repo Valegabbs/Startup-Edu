@@ -127,7 +127,17 @@ const App: React.FC = () => {
               weeklyStudyGoal: dbProfile.weeklyStudyGoal !== undefined ? dbProfile.weeklyStudyGoal : 10
             });
             
-            const resolvedUserType = dbProfile.userType || 'aluno';
+            const isSchoolAccount = dbProfile.userType === 'escola' || 
+                                    Boolean(dbProfile.schoolName || dbProfile.schoolPhone || dbProfile.schoolAddress);
+            const resolvedUserType: 'aluno' | 'escola' = dbProfile.userType 
+              ? dbProfile.userType 
+              : (isSchoolAccount ? 'escola' : 'aluno');
+
+            // Self-heal Firestore profile if userType was missing
+            if (dbProfile.userType !== resolvedUserType) {
+              saveFirebaseUserProfile(firebaseUser.uid, { userType: resolvedUserType }).catch(() => {});
+            }
+
             setUserType(resolvedUserType);
             setSchoolCode(dbProfile.schoolCode || '');
             setSchoolName(dbProfile.schoolName || dbProfile.name || '');
@@ -286,12 +296,13 @@ const App: React.FC = () => {
         nickname,
         defaultArea,
         avatar,
+        userType,
         weeklyEssayGoal: weeklyEssayGoal ?? 2,
         dailyStudyGoal: dailyStudyGoal ?? 2,
         weeklyStudyGoal: weeklyStudyGoal ?? 10
       }).catch(err => console.error("Error saving profile to Firestore:", err));
     }
-  }, [userProfile, isLoggedIn, userUid]);
+  }, [userProfile, isLoggedIn, userUid, userType]);
 
   // Dynamic Theme Colors
   useEffect(() => {

@@ -181,13 +181,19 @@ const AuthModal: React.FC<AuthModalProps> = ({
         };
 
         if (dbProfile) {
+          const isSchoolAccount = dbProfile.userType === 'escola' || 
+                                  Boolean(dbProfile.schoolName || dbProfile.schoolPhone || dbProfile.schoolAddress);
+          const resolvedUserType: 'aluno' | 'escola' = dbProfile.userType 
+            ? dbProfile.userType 
+            : (isSchoolAccount ? 'escola' : 'aluno');
+
           formattedProfile = {
-            name: dbProfile.name,
+            name: resolvedUserType === 'escola' ? (dbProfile.schoolName || dbProfile.name) : dbProfile.name,
             nickname: dbProfile.nickname || dbProfile.name.split(' ')[0],
             defaultArea: dbProfile.defaultArea || KnowledgeArea.BASIC,
             avatar: dbProfile.avatar
           };
-          onAuthSuccess(formattedProfile, cred.user.uid, dbProfile.userType || 'aluno', dbProfile.schoolCode);
+          onAuthSuccess(formattedProfile, cred.user.uid, resolvedUserType, dbProfile.schoolCode);
         } else {
           onAuthSuccess(formattedProfile, cred.user.uid);
         }

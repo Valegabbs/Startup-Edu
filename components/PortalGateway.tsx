@@ -190,7 +190,17 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
           return;
         }
 
-        const resolvedUserType = dbProfile.userType || 'aluno';
+        const isSchoolAccount = dbProfile.userType === 'escola' || 
+                                Boolean(dbProfile.schoolName || dbProfile.schoolPhone || dbProfile.schoolAddress);
+        const resolvedUserType: 'aluno' | 'escola' = dbProfile.userType 
+          ? dbProfile.userType 
+          : (isSchoolAccount ? 'escola' : 'aluno');
+
+        // Self-heal Firestore profile if userType was missing
+        if (dbProfile.userType !== resolvedUserType) {
+          saveFirebaseUserProfile(cred.user.uid, { userType: resolvedUserType }).catch(() => {});
+        }
+
         if (gateType === GateType.ALUNO && resolvedUserType !== 'aluno') {
           await auth.signOut();
           setError('Esta conta está cadastrada como educador. Por favor, acesse pelo portal de Educador.');
@@ -205,7 +215,7 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
         }
 
         const formattedProfile: UserProfile = {
-          name: dbProfile.name,
+          name: resolvedUserType === 'escola' ? (dbProfile.schoolName || dbProfile.name) : dbProfile.name,
           nickname: dbProfile.nickname || dbProfile.name.split(' ')[0],
           defaultArea: dbProfile.defaultArea || KnowledgeArea.BASIC,
           avatar: dbProfile.avatar

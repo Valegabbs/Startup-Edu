@@ -295,7 +295,8 @@ const SchoolDashboard: React.FC<SchoolDashboardProps> = ({
       await saveFirebaseUserProfile(schoolUid, {
         name: editAdminName.trim(),
         schoolName: editSchoolName.trim(),
-        turmas: finalClasses
+        turmas: finalClasses,
+        userType: 'escola'
       });
 
       setSchoolClasses(finalClasses);
