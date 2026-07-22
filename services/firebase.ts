@@ -106,25 +106,38 @@ interface FirestoreErrorInfo {
   }
 }
 
-function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
-  const errInfo: FirestoreErrorInfo = {
-    error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
-      providerInfo: auth.currentUser?.providerData?.map(provider => ({
-        providerId: provider.providerId,
-        email: provider.email,
-      })) || []
-    },
-    operationType,
-    path
-  };
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+function handleFirestoreError(error: any, operationType: OperationType, path: string | null) {
+  const isPermissionError = 
+    (error && error.code === 'permission-denied') || 
+    (error && error.message && (error.message.includes('permission') || error.message.includes('insufficient')));
+
+  if (isPermissionError) {
+    const errInfo: FirestoreErrorInfo = {
+      error: error instanceof Error ? error.message : String(error),
+      authInfo: {
+        userId: auth.currentUser?.uid,
+        email: auth.currentUser?.email,
+        emailVerified: auth.currentUser?.emailVerified,
+        isAnonymous: auth.currentUser?.isAnonymous,
+        tenantId: auth.currentUser?.tenantId,
+        providerInfo: auth.currentUser?.providerData?.map(provider => ({
+          providerId: provider.providerId,
+          email: provider.email,
+        })) || []
+      },
+      operationType,
+      path
+    };
+    console.error('Firestore Permission Error: ', JSON.stringify(errInfo));
+    throw new Error(JSON.stringify(errInfo));
+  } else {
+    console.error('Firestore Connection/Other Error: ', error);
+    const errStr = String(error?.message || error || "");
+    if (errStr.includes("unavailable") || errStr.includes("reach Cloud") || errStr.includes("Could not reach")) {
+      throw new Error("Não foi possível conectar ao banco de dados (Firestore). Verifique sua conexão ou se o limite de cotas do projeto Firebase foi atingido.");
+    }
+    throw error instanceof Error ? error : new Error(String(error));
+  }
 }
 
 /**
