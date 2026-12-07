@@ -22,7 +22,7 @@ import Footer from './components/Footer';
 
 import { Tab, EssaySubmission, HistoryItem, KnowledgeArea, UserProfile, EssayCorrection, TutoringResponse } from './types';
 import { correctEssayWithGemini, correctTutoringWithGemini } from './services/geminiService';
-import { auth, fetchUserHistoryFromFirestore, saveHistoryItemToFirestore, fetchFirebaseUserProfile, saveFirebaseUserProfile } from './services/firebase';
+import { auth, fetchUserHistoryFromFirestore, saveHistoryItemToFirestore, fetchFirebaseUserProfile, saveFirebaseUserProfile, determineUserType } from './services/firebase';
 import { onAuthStateChanged, signOut as firebaseSignOut } from 'firebase/auth';
 import { CheckCircle2, AlertCircle, Menu, ChevronRight } from 'lucide-react';
 import Logo from './components/Logo';
@@ -127,13 +127,9 @@ const App: React.FC = () => {
               weeklyStudyGoal: dbProfile.weeklyStudyGoal !== undefined ? dbProfile.weeklyStudyGoal : 10
             });
             
-            const isSchoolAccount = dbProfile.userType === 'escola' || 
-                                    Boolean(dbProfile.schoolName || dbProfile.schoolPhone || dbProfile.schoolAddress);
-            const resolvedUserType: 'aluno' | 'escola' = dbProfile.userType 
-              ? dbProfile.userType 
-              : (isSchoolAccount ? 'escola' : 'aluno');
+            const resolvedUserType = determineUserType(dbProfile);
 
-            // Self-heal Firestore profile if userType was missing
+            // Self-heal Firestore profile if userType was missing or inaccurate
             if (dbProfile.userType !== resolvedUserType) {
               saveFirebaseUserProfile(firebaseUser.uid, { userType: resolvedUserType }).catch(() => {});
             }
@@ -290,17 +286,23 @@ const App: React.FC = () => {
     localStorage.setItem('userProfile', JSON.stringify(userProfile));
     
     if (isLoggedIn && userUid && userUid !== 'guest') {
-      const { name, nickname, defaultArea, avatar, weeklyEssayGoal, dailyStudyGoal, weeklyStudyGoal } = userProfile;
-      saveFirebaseUserProfile(userUid, {
-        name,
-        nickname,
-        defaultArea,
-        avatar,
-        userType,
-        weeklyEssayGoal: weeklyEssayGoal ?? 2,
-        dailyStudyGoal: dailyStudyGoal ?? 2,
-        weeklyStudyGoal: weeklyStudyGoal ?? 10
-      }).catch(err => console.error("Error saving profile to Firestore:", err));
+      if (userType === 'aluno') {
+        const { name, nickname, defaultArea, avatar, weeklyEssayGoal, dailyStudyGoal, weeklyStudyGoal } = userProfile;
+        saveFirebaseUserProfile(userUid, {
+          name,
+          nickname,
+          defaultArea,
+          avatar,
+          userType: 'aluno',
+          weeklyEssayGoal: weeklyEssayGoal ?? 2,
+          dailyStudyGoal: dailyStudyGoal ?? 2,
+          weeklyStudyGoal: weeklyStudyGoal ?? 10
+        }).catch(err => console.error("Error saving profile to Firestore:", err));
+      } else if (userType === 'escola') {
+        saveFirebaseUserProfile(userUid, {
+          userType: 'escola'
+        }).catch(err => console.error("Error saving profile to Firestore:", err));
+      }
     }
   }, [userProfile, isLoggedIn, userUid, userType]);
 

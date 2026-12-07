@@ -140,11 +140,36 @@ function handleFirestoreError(error: any, operationType: OperationType, path: st
   }
 }
 
+export function determineUserType(dbProfile: DBUserProfile | null | undefined): 'aluno' | 'escola' {
+  if (!dbProfile) return 'aluno';
+
+  const hasSchoolDetails = Boolean(
+    dbProfile.schoolName || 
+    dbProfile.schoolPhone || 
+    dbProfile.schoolAddress || 
+    dbProfile.schoolStreet || 
+    dbProfile.schoolCity || 
+    dbProfile.schoolCep || 
+    (Array.isArray(dbProfile.turmas) && dbProfile.turmas.length > 0)
+  );
+
+  if (hasSchoolDetails) {
+    return 'escola';
+  }
+
+  if (dbProfile.userType === 'escola') {
+    return 'escola';
+  }
+
+  return 'aluno';
+}
+
 /**
  * Saves a user academic and personal metadata profile inside Firestore.
  */
 export async function saveFirebaseUserProfile(uid: string, profile: Partial<DBUserProfile>): Promise<void> {
   if (!uid || uid === 'guest') return;
+  await auth.authStateReady();
   if (!auth.currentUser) {
     console.warn(`saveFirebaseUserProfile ignored: No authenticated user session.`);
     return;
@@ -168,6 +193,7 @@ export async function saveFirebaseUserProfile(uid: string, profile: Partial<DBUs
  */
 export async function fetchFirebaseUserProfile(uid: string): Promise<DBUserProfile | null> {
   if (!uid || uid === 'guest') return null;
+  await auth.authStateReady();
   if (!auth.currentUser) {
     console.warn(`fetchFirebaseUserProfile ignored: No authenticated user session.`);
     return null;
@@ -190,6 +216,7 @@ export async function fetchFirebaseUserProfile(uid: string): Promise<DBUserProfi
  */
 export async function saveHistoryItemToFirestore(uid: string, item: HistoryItem): Promise<void> {
   if (!uid || uid === 'guest') return;
+  await auth.authStateReady();
   if (!auth.currentUser) {
     console.warn(`saveHistoryItemToFirestore ignored: No authenticated user session.`);
     return;
@@ -239,6 +266,7 @@ export async function saveHistoryItemToFirestore(uid: string, item: HistoryItem)
  */
 export async function fetchUserHistoryFromFirestore(uid: string): Promise<HistoryItem[]> {
   if (!uid || uid === 'guest') return [];
+  await auth.authStateReady();
   if (!auth.currentUser) {
     console.warn(`fetchUserHistoryFromFirestore ignored: No authenticated user session.`);
     return [];
@@ -281,6 +309,8 @@ export async function fetchUserHistoryFromFirestore(uid: string): Promise<Histor
  */
 export async function deleteHistoryItemFromFirestore(uid: string, itemId: string): Promise<void> {
   if (!uid || uid === 'guest') return;
+  await auth.authStateReady();
+  if (!auth.currentUser) return;
   const docRef = doc(db, 'users', uid, 'history', itemId);
   try {
     await deleteDoc(docRef);
@@ -332,6 +362,8 @@ export function generateSchoolCode(): string {
  * Fetches all students linked to a school code
  */
 export async function fetchStudentsBySchool(schoolCode: string): Promise<DBUserProfile[]> {
+  if (!schoolCode) return [];
+  await auth.authStateReady();
   const q = query(
     collection(db, 'users'),
     where('schoolCode', '==', schoolCode),
@@ -355,6 +387,8 @@ export async function fetchStudentsBySchool(schoolCode: string): Promise<DBUserP
  */
 export async function deleteStudentAccountAndHistory(studentUid: string): Promise<void> {
   if (!studentUid || studentUid === 'guest') return;
+  await auth.authStateReady();
+  if (!auth.currentUser) return;
   try {
     // 1. Delete history subcollection items
     const collRef = collection(db, 'users', studentUid, 'history');
@@ -373,6 +407,8 @@ export async function deleteStudentAccountAndHistory(studentUid: string): Promis
  * Verifies if a school code exists and returns its official name and configured classes.
  */
 export async function getSchoolInfoAndClasses(schoolCode: string): Promise<{ schoolName: string; turmas: string[] } | null> {
+  if (!schoolCode) return null;
+  await auth.authStateReady();
   const q = query(
     collection(db, 'users'),
     where('schoolCode', '==', schoolCode),
@@ -398,6 +434,9 @@ export async function getSchoolInfoAndClasses(schoolCode: string): Promise<{ sch
  * Fetches history items for multiple students in parallel
  */
 export async function fetchAllStudentsHistory(studentsList: DBUserProfile[]): Promise<Record<string, HistoryItem[]>> {
+  if (!studentsList || studentsList.length === 0) return {};
+  await auth.authStateReady();
+  if (!auth.currentUser) return {};
   const historyMap: Record<string, HistoryItem[]> = {};
   try {
     await Promise.all(studentsList.map(async (student) => {

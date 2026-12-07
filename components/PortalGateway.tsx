@@ -19,7 +19,8 @@ import {
   saveFirebaseUserProfile, 
   fetchFirebaseUserProfile,
   generateSchoolCode,
-  getSchoolInfoAndClasses
+  getSchoolInfoAndClasses,
+  determineUserType
 } from '../services/firebase';
 import { 
   signInWithEmailAndPassword, 
@@ -190,13 +191,9 @@ const PortalGateway: React.FC<PortalGatewayProps> = ({ onNavigate, onAuthSuccess
           return;
         }
 
-        const isSchoolAccount = dbProfile.userType === 'escola' || 
-                                Boolean(dbProfile.schoolName || dbProfile.schoolPhone || dbProfile.schoolAddress);
-        const resolvedUserType: 'aluno' | 'escola' = dbProfile.userType 
-          ? dbProfile.userType 
-          : (isSchoolAccount ? 'escola' : 'aluno');
+        const resolvedUserType = determineUserType(dbProfile);
 
-        // Self-heal Firestore profile if userType was missing
+        // Self-heal Firestore profile if userType was missing or inaccurate
         if (dbProfile.userType !== resolvedUserType) {
           saveFirebaseUserProfile(cred.user.uid, { userType: resolvedUserType }).catch(() => {});
         }
